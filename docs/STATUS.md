@@ -1,3 +1,10 @@
+## 2026-11-29 v185 홈 3대 트랙 개편 및 검사 계약 갱신
+
+- 홈 화면을 3대 트랙 카드로 개편했다: ① 오늘의 코스 (`courseMap` 이동) ② 실전·약점 훈련 (`practiceHub` 이동) ③ 상황 회화 (`travel` 이동).
+- 상단 헤더 우측에 프로필 칩(`compactChip()`, Lv 및 코인 표시)을 배치하고 섹션 제목을 "학습 코스"로 지정했다.
+- 기존 연습 허브(`practiceHub`)에 랜덤 문제·모의고사 바로가기 항목을 추가하여 숏츠·기초문법·쓰기·말하기·뜻발견·랜덤·모의고사·여행 등 모든 기존 모드에 누락 없이 접근할 수 있도록 보존했다.
+- 홈 진입 순서와 라벨을 고정하던 검사 계약(`scripts/check-travel-mobile.mjs`, `scripts/quick-practice-checks.mjs`, `scripts/home-vocabulary-checks.mjs`, `tests/learning-hub.test.cjs`)을 3대 트랙 IA에 맞게 갱신했다.
+
 ## 2026-11-20 v184 복습 빈 화면 CTA 스타일 위치 수정
 
 - v183에서 추가한 복습 빈 화면 CTA 규칙이 좁은 폭 미디어 쿼리 안에 들어가 데스크톱·큰 화면에서 기본 버튼 모양으로 보이던 것을 미디어 쿼리 밖으로 옮겼다.

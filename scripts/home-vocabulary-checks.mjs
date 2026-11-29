@@ -8,8 +8,8 @@ export async function verifyHomeVocabulary({evaluate,tap,shot,setViewport,send,r
   await setViewport(width,844);await evaluate(`setLang('${lang}');malbitSetTheme('${theme}');tqSetLearningPath('beginner');setView('home')`);
   await fit(lang+theme+width);await shot(`refresh-home-${lang}-${theme}-${width}.png`);
   assert.equal(await evaluate(`!!document.querySelector('#nav_vocab')&&!document.querySelector('#nav_travel')`),true);
-  await tap('[data-hub-action="shorts"]');assert.equal(await evaluate('S.view'),'shorts');await tap('.shortsTop>button');
-  await tap('[data-hub-action="practice"]');await tap('[data-hub-action="travel"]');assert.equal(await evaluate('S.view'),'travel');await tap('#nav_vocab');
+  await tap('[data-hub-action="practice"]');await tap('[data-hub-action="shorts"]');assert.equal(await evaluate('S.view'),'shorts');await tap('.shortsTop>button');
+  await tap('[data-hub-action="travel"]');assert.equal(await evaluate('S.view'),'travel');await tap('#nav_vocab');
   await evaluate(`S.vocab=[{text:'학교',ja:'学校',meanings:{ja:'学校',en:'school',zh:'学校'},dueAt:123,interval:3},{text:'사과',ja:'りんご',meanings:{ja:'りんご',en:'apple',zh:'苹果'},dueAt:456,interval:2}];save();render()`);
   assert.equal(await evaluate(`(()=>{const card=document.querySelector('.tqSavedVocabCard'),garden=document.querySelector('.tqVocabGarden');return !!card&&!!garden&&card.getBoundingClientRect().top<garden.getBoundingClientRect().top})()`),true,'first flashcard precedes collection decoration');
   await tap('.harumalVocabTabs button');await fit('test '+lang+theme+width);await shot(`refresh-test-${lang}-${theme}-${width}.png`);

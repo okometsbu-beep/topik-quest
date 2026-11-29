@@ -40,6 +40,7 @@ export async function verifyQuickPracticeMenus({evaluate,tap,shot,setViewport,se
   };
   const menu=async(kind,level)=>{
     if(await view()!=='home')await tap('#nav_home');
+    await tap('[data-hub-action="practice"]');assert.equal(await view(),'practiceHub');
     await tap(`[data-hub-action="${kind}"]`);assert.equal(await view(),kind+'Areas');
     await tap(`[data-practice-level="${level}"]`);
   };
@@ -70,12 +71,17 @@ export async function verifyQuickPracticeMenus({evaluate,tap,shot,setViewport,se
       const label=`${lang}-${theme}-${width}`;
       await setup(lang,theme,width);
       const home=await geometry('.hubQuickGrid .hubMenuCard');fit(home,'home '+label);
-      assert.deepEqual(home.cards.map(c=>c.action),['path','shorts','random','mock'],'approved Home order');
-      if(lang==='ko')assert.deepEqual(home.cards.map(c=>c.label),['단계별 학습','숏츠 문제','랜덤 문제','모의고사'],'approved Korean labels');
+      assert.deepEqual(home.cards.map(c=>c.action),['path','practice','travel'],'approved 3-track Home order');
+      if(lang==='ko')assert.deepEqual(home.cards.map(c=>c.label),['오늘의 코스','실전·약점 훈련','상황 회화'],'approved Korean labels');
       assert.equal(await evaluate(`document.querySelectorAll('.hubHome [data-hub-action="continue"]').length`),0,'Home has no dominant Continue card');
-      assert.equal(await evaluate(`!!document.querySelector('.hubHome [data-hub-action="practice"]:not(.hubMenuCard)')`),true,'More practice remains a secondary entry');
+      assert.equal(await evaluate(`!!document.querySelector('.hubHome .hubMenuCard[data-hub-action="practice"]')`),true,'Practice track is present in 3-track grid');
+      assert.equal(await evaluate(`document.querySelectorAll('.hubHome .hubMenuCard').length`),3,'Home has exactly 3 track cards');
+      assert.equal(await evaluate(`!document.querySelector('.hubHome .hubMenuCard[data-hub-action="shorts"]')`),true,'shorts is in practice hub, not loose on home');
+      assert.equal(await evaluate(`!document.querySelector('.hubHome .hubMenuCard[data-hub-action="random"]')`),true,'random is in practice hub, not loose on home');
+      assert.equal(await evaluate(`!document.querySelector('.hubHome .hubMenuCard[data-hub-action="mock"]')`),true,'mock is in practice hub, not loose on home');
       await shot(`quick-home-${label}.png`);
       for(const kind of ['random','mock']){
+        await tap('[data-hub-action="practice"]');assert.equal(await view(),'practiceHub');
         await tap(`[data-hub-action="${kind}"]`);assert.equal(await view(),kind+'Areas');
         for(const level of [1,2]){
           await tap(`[data-practice-level="${level}"]`);await evaluate('window.scrollTo(0,0)');
@@ -102,11 +108,16 @@ export async function verifyQuickPracticeMenus({evaluate,tap,shot,setViewport,se
     assert.equal(await progress(),initialProgress,'menu navigation preserves all learner evidence');
     assert.equal(await evaluate('JSON.stringify(HARUMAL_HUB.getState())'),course,'practice level choices do not change the learning course');
     await setup();
-    for(const [action,expected] of [['path','courseMap'],['shorts','shorts'],['random','randomAreas'],['mock','mockAreas']]){
-      await edgeTap(`.hubMenuCard[data-hub-action="${action}"]`);assert.equal(await view(),expected,`${action}: clicking the card edge opens its route`);await tap(action==='shorts'?'.shortsTop>button':'#nav_home');assert.equal(await view(),'home','route Back returns Home');
+    for(const [action,expected] of [['path','courseMap'],['practice','practiceHub'],['travel','travel']]){
+      await edgeTap(`.hubMenuCard[data-hub-action="${action}"]`);assert.equal(await view(),expected,`${action}: clicking the card edge opens its route`);await tap('#nav_home');assert.equal(await view(),'home','route Back returns Home');
     }
     await tap('[data-hub-action="practice"]');assert.equal(await view(),'practiceHub');
-    assert.equal(await evaluate(`!!document.querySelector('[data-hub-action="travel"]')`),true,'existing Travel remains reachable');await tap('#nav_home');
+    assert.equal(await evaluate(`!!document.querySelector('[data-hub-action="travel"]')`),true,'existing Travel remains reachable');
+    assert.equal(await evaluate(`!!document.querySelector('[data-hub-action="shorts"]')`),true,'existing Shorts remains reachable');
+    assert.equal(await evaluate(`!!document.querySelector('[data-hub-action="speaking"]')`),true,'existing Speaking remains reachable');
+    await tap('[data-hub-action="shorts"]');assert.equal(await view(),'shorts','shorts enters from practice hub');await tap('.shortsTop>button');assert.equal(await view(),'home');
+    await tap('[data-hub-action="practice"]');
+    await tap('[data-hub-action="speaking"]');assert.equal(await view(),'speaking','speaking enters from practice hub');await tap('#nav_home');
     // An explicit Listening choice must work even when ordinary mixed practice excludes listening.
     await evaluate(`(()=>{const p=JSON.parse(localStorage.getItem('malbitProductPrefsV1')||'{}');p.listeningMode='off';localStorage.setItem('malbitProductPrefsV1',JSON.stringify(p))})()`);
     const preference=await evaluate(`localStorage.getItem('malbitProductPrefsV1')`);
