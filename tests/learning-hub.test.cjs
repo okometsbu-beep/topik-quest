@@ -7,7 +7,7 @@ test('activity rewards are read-only and incomplete curriculum/shop are disclose
 const vm=require('node:vm');
 function hub(seed={},blocked=false){const data=new Map(Object.entries(seed)),calls=[];const c={S:{view:'home',lang:'ko'},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>{if(blocked)throw Error('quota');data.set(k,String(v))}},document:{getElementById:()=>null},render:()=>{},setView:v=>calls.push(v),tqSetLearningPath:v=>calls.push('path:'+v),tqHomeContinue:()=>calls.push('resume-owner'),tqSetLevel:v=>calls.push('level:'+v),tqStartMode:v=>calls.push('mode:'+v),harumalCourse:v=>calls.push('course:'+v),malbitOpenGrammar:()=>calls.push('grammar'),toast:t=>calls.push('toast'),HARUMAL_PRACTICE:{startRandom:(n,a)=>calls.push('random:'+n+':'+a),startMock:(n,a)=>calls.push('mock:'+n+':'+a),getActive:()=>null},HARUMAL_GROWTH:{open:v=>calls.push('growth:'+v)},addEventListener:()=>{}};c.window=c;vm.createContext(c);vm.runInContext(read('learning-hub.js'),c);return {api:c.HARUMAL_HUB,data,calls,c}}
 test('fresh and returning learner paths resolve without writing progress',()=>{for(const [legacy,want] of [[null,'hangul'],['beginner','hangul'],['topik1','topik1'],['topik2','topik2']]){const {api,data}=hub(legacy?{malbitProductPrefsV1:JSON.stringify({learningPath:legacy})}:{});assert.equal(api.getState().stage,want);assert.equal(data.has('harumalLearningPathV1'),false)}});
-test('hub guards untrusted stored preferences and only explicit selections persist',()=>{const {api,data,calls}=hub({harumalLearningPathV1:JSON.stringify({stage:'<script>',goal:'bogus',palette:'url(evil)'})});assert.equal(api.getState().stage,'hangul');assert.equal(api.getState().goal,'advanced');assert.equal(api.getState().palette,'mint');api.showStage('invalid');assert.equal(calls.length,0);api.chooseStage('topik1');assert.equal(api.getState().stage,'topik1');assert.deepEqual(calls,['home']);assert.deepEqual(JSON.parse(data.get('harumalLearningPathV1')),{stage:'topik1',goal:'advanced',palette:'mint'})});
+test('hub guards untrusted stored preferences and only explicit selections persist',()=>{const {api,data,calls}=hub({harumalLearningPathV1:JSON.stringify({stage:'<script>',goal:'bogus',palette:'url(evil)'})});assert.equal(api.getState().stage,'hangul');assert.equal(api.getState().goal,'hangul');assert.equal(api.getState().palette,'mint');api.showStage('invalid');assert.equal(calls.length,0);api.chooseStage('topik1');assert.equal(api.getState().stage,'topik1');assert.equal(api.getState().goal,'topik1');assert.deepEqual(calls,['home']);assert.deepEqual(JSON.parse(data.get('harumalLearningPathV1')),{stage:'topik1',goal:'topik1',palette:'mint'})});
 test('current stage starts its actual engine and TOPIK I delegates resume',()=>{for(const [stage,want] of [['hangul',['course:beginner']],['foundation',['grammar']],['topik1',['path:topik1','resume-owner']],['topik2',['growth:gist']],['advanced',['growth:inference']]]){const {api,calls}=hub({harumalLearningPathV1:JSON.stringify({stage})});api.continueLearning();assert.deepEqual(calls,want)}});
 test('unavailable preference storage does not pretend a stage was selected',()=>{const {api,calls}=hub({},true);api.chooseStage('advanced');assert.deepEqual(calls,['toast']);assert.equal(api.getState().stage,'hangul')});
 
@@ -41,4 +41,28 @@ test('saved and direct legacy exam routes normalize before any renderer runs wit
   c.S.view=view;c.render();assert.deepEqual(seen,['mockAreas']);assert.equal(c.S.real.id,7);assert.equal(c.S.realAnswers.read[7],2);assert.equal(data.get('learner-record'),'unchanged');assert.equal(data.get('topikQuestExamLevel'),'1');
   c.HARUMAL_HUB.selectArea('reading');c.HARUMAL_HUB.startMock();assert.deepEqual(starts,[[level,'reading']]);
  }
+});
+
+test('learning goal and current stage stay one value from storage through settings changes',()=>{
+ const stageOnly=hub({harumalLearningPathV1:JSON.stringify({stage:'foundation'})});
+ assert.deepEqual({...stageOnly.api.getState()},{stage:'foundation',goal:'foundation',palette:'mint'});
+ const goalOnly=hub({harumalLearningPathV1:JSON.stringify({goal:'topik2'})});
+ assert.deepEqual({...goalOnly.api.getState()},{stage:'topik2',goal:'topik2',palette:'mint'});
+ const legacyOnly=hub({malbitProductPrefsV1:JSON.stringify({learningPath:'topik2'})});
+ assert.deepEqual({...legacyOnly.api.getState()},{stage:'topik2',goal:'topik2',palette:'mint'});
+ const desynced=hub({harumalLearningPathV1:JSON.stringify({stage:'hangul',goal:'advanced',palette:'peach'})});
+ assert.deepEqual({...desynced.api.getState()},{stage:'hangul',goal:'hangul',palette:'peach'});
+ const progress={topikQuestV8:JSON.stringify({vocab:[{text:'여행'}],gameUnlock:5}),malbitBeginnerV1:JSON.stringify({known:['가','나']}),topikQuestExamLevel:'1'};
+ const {api,data,calls}=hub({...progress,harumalLearningPathV1:JSON.stringify({stage:'hangul',goal:'hangul',palette:'mint'})});
+ api.setGoal('advanced');
+ assert.deepEqual({...api.getState()},{stage:'advanced',goal:'advanced',palette:'mint'});
+ assert.deepEqual(JSON.parse(data.get('harumalLearningPathV1')),{stage:'advanced',goal:'advanced',palette:'mint'});
+ assert.equal(data.get('topikQuestV8'),progress.topikQuestV8);
+ assert.equal(data.get('malbitBeginnerV1'),progress.malbitBeginnerV1);
+ assert.equal(data.get('topikQuestExamLevel'),'1');
+ api.continueLearning();assert.deepEqual(calls,['growth:inference']);
+ api.chooseStage('foundation');
+ assert.deepEqual({...api.getState()},{stage:'foundation',goal:'foundation',palette:'mint'});
+ api.showStage('topik1');
+ assert.deepEqual(JSON.parse(data.get('harumalLearningPathV1')),{stage:'topik1',goal:'topik1',palette:'mint'});
 });
