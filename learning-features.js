@@ -230,7 +230,7 @@ function scanLatestExamWrongAnswers(){
 }
 function localizedReviewType(type){return type==='listen'?text('듣기','聴解','Listening','听力'):text('읽기','読解','Reading','阅读')}
 function reviewSourceLabel(source){
-  const map={exam:text('실전 시험','模擬試験','Mock exam','模拟考试'),random:text('랜덤 실전','ランダム実戦','Random practice','随机实战'),game:text('게임 전투','ゲームバトル','Game battle','游戏战斗'),retry:text('복습 재도전','復習再挑戦','Review retry','复习重做')};
+  const map={travel:text('여행','旅行','Travel','旅行'),grammar:text('기초문법','基礎文法','Grammar','基础语法'),growth:text('성장 레슨','成長レッスン','Growth','成长课程'),shorts:text('숏츠','ショート','Shorts','短题'),exam:text('실전 시험','模擬試験','Mock exam','模拟考试'),random:text('랜덤 실전','ランダム実戦','Random practice','随机实战'),game:text('게임 전투','ゲームバトル','Game battle','游戏战斗'),retry:text('복습 재도전','復習再挑戦','Review retry','复习重做')};
   return map[source]||map.random;
 }
 function originalQuestionParts(q,type){
@@ -325,13 +325,48 @@ async function detailedReviewExplanation(item,q){
   const wrongIntro=elimination||text('각 선택지의 시간·대상·행동을 근거 문장과 따로 대조해 보세요.','各選択肢の時刻・対象・行動を根拠文と個別に照合しましょう。','Compare the time, subject, and action in each option with the evidence.','请把每个选项的时间、对象和行为分别与依据句对照。');
   return `<section class="tqReviewDeep"><div class="tqInlineTitle"><span>✓</span><b>${text('상세 해설','詳しい解説','Detailed explanation','详细解析')}</b></div><div class="tqInlineAnswer"><small>${text('정답','正解','Answer','正确答案')}</small><strong>${n}. ${esc(answer)}</strong></div><h4>${text('판단 근거','判断の根拠','Key evidence','判断依据')}</h4><p>${esc(reason)}</p>${evidence?`<blockquote>${esc(evidence)}</blockquote>`:''}${grammar?`<h4>${text('문법 포인트','文法ポイント','Grammar point','语法要点')}</h4><p>${esc(grammar)}</p>`:''}${vocab?`<h4>${text('핵심 어휘','重要語彙','Key vocabulary','核心词汇')}</h4><p>${esc(vocab)}</p>`:''}<h4>${text('선택지별 오답 소거','選択肢ごとの消去','Option-by-option elimination','逐项排除')}</h4><p>${esc(wrongIntro)}</p><ol class="tqReviewChoiceAnalysis">${(q.choices||[]).map((c,i)=>`<li class="${i===q.answerIndex?'right':''}"><b>${i+1}. ${esc(cleanChoice(c))}</b><span>${esc(choiceReason(c,i))}</span></li>`).join('')}</ol></section>`;
 }
-function activeReviewItems(){return Object.values(REVIEW.items).filter(x=>x?.active&&reviewQuestion(x.level,x.type,x.id,x.choiceOrder)).sort((a,b)=>(Number(b.lastWrongAt)||0)-(Number(a.lastWrongAt)||0))}
+// Non-exam items reopen their original activity. An immediate correction in
+// grammar or growth preserves the miss until a deliberate review succeeds.
+function projectLearningMiss(e){
+  if(!['shorts','grammar','growth'].includes(e.mode)||!e.gradable)return;
+  const key='activity:'+encodeURIComponent(e.itemKey).replace(/'/g,'%27'),old=REVIEW.items[key];
+  if(old?.lastEvent===e.attemptId||old?.lastWrongAt>e.ts)return;
+  if(e.correct){
+    if(old?.active&&(e.mode==='shorts'||old.reviewing)){
+      old.reviewing=false;old.lastEvent=e.attemptId;resolveReview(key,true,e.selectedIndex);
+    }
+    return;
+  }
+  REVIEW.activityProjected=true;
+  REVIEW.items[key]={...old,key,level:e.level||1,type:'activity',source:e.mode,id:e.questionId,
+    family:e.contentFamilyId,active:true,wrongCount:(old?.wrongCount||0)+1,lastWrongAt:e.ts,lastEvent:e.attemptId};
+  saveReview();
+}
+// Rebuild a missing legacy projection after recovery without replaying XP.
+if(window.HARUMAL_ENGINE){
+  const history=window.HARUMAL_ENGINE.snapshot().events;
+  if(!Object.values(REVIEW.items).some(x=>x.type==='activity')&&!REVIEW.activityProjected){
+    for(const event of history)projectLearningMiss(event);
+  }
+  window.HARUMAL_ENGINE.subscribe(projectLearningMiss);
+}
+function activityRow(item){
+  return `<article class="tqReviewItem"><div class="tqReviewBadge">↻</div><div><b>${reviewSourceLabel(item.source)}</b><p>${esc(item.id)}</p></div><button data-review-key="${esc(item.key)}" onclick="openReviewRetry(this.dataset.reviewKey)">${text('다시 풀기','解き直す','Retry','重做')} ›</button></article>`;
+}
+function activeReviewItems(){return Object.values(REVIEW.items).filter(x=>x?.active&&(x.type==='activity'||reviewQuestion(x.level,x.type,x.id,x.choiceOrder))).sort((a,b)=>(Number(b.lastWrongAt)||0)-(Number(a.lastWrongAt)||0))}
 // The same saved wrong-answer episode has one identity, including across stale tabs.
 function reviewRewardSession(item){return `review:${item.key||reviewKey(item.level,item.type,item.id)}:${Number(item.lastWrongAt)||0}:${Number(item.wrongCount)||0}`}
 function reviewExamBlocked(){return !!(S.real?.active||window.HARUMAL_TRANSCRIPTS?.activeMock?.())}
 function reviewExamBlockedNotice(){return text('모의고사를 모두 제출한 뒤 복습할 수 있어요.','模擬試験をすべて提出してから復習できます。','Submit the entire mock exam before reviewing answers.','提交整场模拟考试后才能复习答案。')}
 function syncReviewRewardHelp(item){try{const saved=JSON.parse(localStorage.getItem(REVIEW_KEY)||'null')?.items?.[item.key]?.rewardAttempt;if(saved?.sessionId===item.rewardAttempt?.sessionId&&saved.assisted)item.rewardAttempt.assisted=true}catch(e){}}
 function openReviewRetry(key){
+  const row=REVIEW.items[key];
+  if(row?.type==='activity'&&!reviewExamBlocked()){
+    row.reviewing=true;saveReview();
+    if(row.source==='grammar')return window.MALBIT_BEGINNER_GRAMMAR_REVIEW?.openReview(row.id);
+    if(row.source==='growth')return window.HARUMAL_GROWTH?.retry(row.family);
+    return window.retryLearningShort?.(row.level,row.id);
+  }
   if(reviewExamBlocked()){window.HARUMAL_LISTENING_PLAYER?.cancel?.();toast(reviewExamBlockedNotice());return;}
   const item=REVIEW.items[key],q=item&&reviewQuestion(item.level,item.type,item.id,item.choiceOrder);if(!item||!q)return;
   window.HARUMAL_LISTENING_PLAYER?.cancel?.();
@@ -376,12 +411,15 @@ function reviewSelect(i){
   a.locked=true;const ok=i===Number(q.answerIndex),attempt=item.rewardAttempt||(item.rewardAttempt={sessionId:reviewRewardSession(item),assisted:false});
   if(!attempt.sessionId&&window.HARUMAL_REWARDS)attempt.sessionId=reviewRewardSession(item);
   syncReviewRewardHelp(item);saveReview();window.HARUMAL_REWARDS?.answer({source:'review',sessionId:attempt.sessionId,slot:a.key,question:{...q,level:item.level},correct:ok,assisted:!!attempt.assisted||!!a.showTranslation});
+  window.HARUMAL_ENGINE?.recordAnswer({attemptId:`${attempt.sessionId}:${item.retryCount||0}`,sessionId:attempt.sessionId,
+    mode:'review',skill:item.type==='listen'?'listening':'reading',level:item.level,questionId:item.id,itemKey:a.key,
+    selectedIndex:i,correctIndex:q.answerIndex,choiceOrder:item.choiceOrder,correct:ok,assisted:attempt.assisted||a.showTranslation});
   if(!ok)attempt.assisted=true;resolveReview(a.key,ok,i);renderReviewRetry();
 }
 function clearMasteredReview(){for(const [key,item] of Object.entries(REVIEW.items))if(!item.active)delete REVIEW.items[key];saveReview();render()}
 function setReviewFilter(value){reviewFilter=['all','1','2'].includes(String(value))?String(value):'all';render()}
 
-window.MALBIT_REVIEW={record:recordReviewWrong,resolve:resolveReview,items:()=>REVIEW.items};
+window.MALBIT_REVIEW={active:activeReviewItems,record:recordReviewWrong,resolve:resolveReview,items:()=>REVIEW.items};
 window.openReviewRetry=openReviewRetry;window.reviewSelect=reviewSelect;window.toggleReviewTranslation=toggleReviewTranslation;window.clearMasteredReview=clearMasteredReview;window.setReviewFilter=setReviewFilter;
 window.playReviewListening=playReviewListening;window.closeReviewRetry=closeReviewRetry;
 
@@ -426,7 +464,7 @@ if(typeof reviewPage==='function'){
     navActive('review');scanLatestExamWrongAnswers();const allItems=activeReviewItems(),items=reviewFilter==='all'?allItems:allItems.filter(item=>String(item.level)===reviewFilter),mastered=Object.values(REVIEW.items).filter(x=>x&&!x.active).length;
     sc.className='screen tqReviewScreen';
     const count=level=>allItems.filter(item=>item.level===level).length,filter=(value,label,total)=>`<button class="${reviewFilter===value?'on':''}" aria-pressed="${reviewFilter===value}" onclick="setReviewFilter('${value}')"><span>${label}</span><b>${total}</b></button>`;
-    sc.innerHTML=`<section class="tqReviewHero"><div><small>${text('누적 오답 복습','累積誤答レビュー','WRONG-ANSWER REVIEW','累计错题复习')}</small><h1>${text('틀린 문제를 끝까지 이해해요','間違えた問題を最後まで理解しよう','Understand every missed question','彻底理解每一道错题')}</h1><p>${text('오답은 자동으로 쌓이고, 다시 맞히면 해결 처리됩니다.','誤答は自動で蓄積され、解き直して正解すると解決済みになります。','Missed questions stack automatically and are resolved when you answer them correctly on retry.','错题会自动累积，重做答对后标记为已掌握。')}</p></div>${allItems.length?`<strong>${allItems.length}<small>${text('복습 대기','復習待ち','to review','待复习')}</small></strong>`:''}</section>${allItems.length?`<div class="tqReviewStats"><div><b>${allItems.reduce((n,x)=>n+(Number(x.wrongCount)||0),0)}</b><small>${text('누적 오답','累積誤答','Total misses','累计错题')}</small></div><div><b>${mastered}</b><small>${text('해결한 문제','解決済み','Mastered','已掌握')}</small></div><div><b>${new Set(allItems.map(x=>x.level)).size}</b><small>${text('학습 급수','学習級','TOPIK levels','学习级别')}</small></div></div><div class="tqReviewFilters" aria-label="${text('복습 급수 필터','復習級フィルター','Review level filter','复习等级筛选')}">${filter('all',text('전체','すべて','All','全部'),allItems.length)}${filter('1','TOPIK I',count(1))}${filter('2','TOPIK II',count(2))}</div><div class="sectionTitle"><h2>${text('다시 풀 문제','解き直す問題','Retry queue','待重做题目')}</h2><span>${items.length}</span></div><div class="tqReviewQueue">${items.length?items.map(item=>{const q=reviewQuestion(item.level,item.type,item.id,item.choiceOrder),preview=String(item.type==='listen'?(q?.prompt||q?.instruction||''):(q?.stem||q?.prompt||'')).replace(/\s+/g,' ').slice(0,68);return `<article class="tqReviewItem"><div class="tqReviewBadge">${item.type==='listen'?'🎧':'📖'}<small>TOPIK ${item.level}</small></div><div><b>${localizedReviewType(item.type)} ${item.id}</b><p>${esc(preview)}${preview.length>=68?'…':''}</p><small>${reviewSourceLabel(item.source)} · ${text(`${item.wrongCount}회 틀림`,`${item.wrongCount}回誤答`,`${item.wrongCount} misses`,`${item.wrongCount}次答错`)}</small></div><button onclick="openReviewRetry('${item.key}')">${text('다시 풀기','解き直す','Retry','重做')} ›</button></article>`}).join(''):`<div class="tqReviewEmpty"><span>✓</span><h3>${reviewFilter==='all'?text('지금은 복습할 오답이 없어요','今は復習する誤答がありません','No missed questions to review','目前没有待复习错题'):text('이 급수에는 복습할 오답이 없어요','この級には復習する誤答がありません','No missed questions for this level','该等级没有待复习错题')}</h3><p>${text('실전·랜덤·게임에서 틀린 문제가 자동으로 이곳에 쌓입니다.','模擬試験・ランダム・ゲームの誤答が自動でここに蓄積されます。','Misses from exams, random practice, and game battles appear here automatically.','实战、随机练习和游戏中的错题会自动出现在这里。')}</p></div>`}`:`<div class="tqReviewQueue"><div class="tqReviewEmpty"><h3>${text('아직 틀린 문제가 없어요','まだ間違えた問題がありません','No missed questions yet','还没有答错的题')}</h3><p>${text('숏츠나 단계별 코스로 첫 문제를 풀면, 틀린 문제가 자동으로 이곳에 쌓여요.','ショートクイズやステップ別コースで最初の問題を解くと、間違えた問題がここに自動でたまります。','Answer a few shorts or course questions and any misses will collect here automatically.','做几道短题或分阶段课程后，答错的题会自动收集到这里。')}</p><div class="tqReviewEmptyActions"><button type="button" onclick="tqStartMode('shorts')">${text('숏츠 5문항 시작','ショート5問を始める','Start 5 shorts','开始5道短题')}</button><button type="button" onclick="HARUMAL_HUB.openPath()">${text('단계별 코스 보기','ステップ別コースを見る','Browse the course','查看分阶段课程')}</button></div></div></div>`}${mastered?`<button class="tqClearMastered" onclick="clearMasteredReview()">${text(`해결 기록 ${mastered}개 정리`,`解決記録${mastered}件を整理`,`Clear ${mastered} mastered records`,`清理${mastered}条已掌握记录`)}</button>`:''}`;
+    sc.innerHTML=`<section class="tqReviewHero"><div><small>${text('누적 오답 복습','累積誤答レビュー','WRONG-ANSWER REVIEW','累计错题复习')}</small><h1>${text('틀린 문제를 끝까지 이해해요','間違えた問題を最後まで理解しよう','Understand every missed question','彻底理解每一道错题')}</h1><p>${text('오답은 자동으로 쌓이고, 다시 맞히면 해결 처리됩니다.','誤答は自動で蓄積され、解き直して正解すると解決済みになります。','Missed questions stack automatically and are resolved when you answer them correctly on retry.','错题会自动累积，重做答对后标记为已掌握。')}</p></div>${allItems.length?`<strong>${allItems.length}<small>${text('복습 대기','復習待ち','to review','待复习')}</small></strong>`:''}</section>${allItems.length?`<div class="tqReviewStats"><div><b>${allItems.reduce((n,x)=>n+(Number(x.wrongCount)||0),0)}</b><small>${text('누적 오답','累積誤答','Total misses','累计错题')}</small></div><div><b>${mastered}</b><small>${text('해결한 문제','解決済み','Mastered','已掌握')}</small></div><div><b>${new Set(allItems.map(x=>x.level)).size}</b><small>${text('학습 급수','学習級','TOPIK levels','学习级别')}</small></div></div><div class="tqReviewFilters" aria-label="${text('복습 급수 필터','復習級フィルター','Review level filter','复习等级筛选')}">${filter('all',text('전체','すべて','All','全部'),allItems.length)}${filter('1','TOPIK I',count(1))}${filter('2','TOPIK II',count(2))}</div><div class="sectionTitle"><h2>${text('다시 풀 문제','解き直す問題','Retry queue','待重做题目')}</h2><span>${items.length}</span></div><div class="tqReviewQueue">${items.length?items.map(item=>{if(item.type==="activity")return activityRow(item);const q=reviewQuestion(item.level,item.type,item.id,item.choiceOrder),preview=String(item.type==='listen'?(q?.prompt||q?.instruction||''):(q?.stem||q?.prompt||'')).replace(/\s+/g,' ').slice(0,68);return `<article class="tqReviewItem"><div class="tqReviewBadge">${item.type==='listen'?'🎧':'📖'}<small>TOPIK ${item.level}</small></div><div><b>${localizedReviewType(item.type)} ${item.id}</b><p>${esc(preview)}${preview.length>=68?'…':''}</p><small>${reviewSourceLabel(item.source)} · ${text(`${item.wrongCount}회 틀림`,`${item.wrongCount}回誤答`,`${item.wrongCount} misses`,`${item.wrongCount}次答错`)}</small></div><button onclick="openReviewRetry('${item.key}')">${text('다시 풀기','解き直す','Retry','重做')} ›</button></article>`}).join(''):`<div class="tqReviewEmpty"><span>✓</span><h3>${reviewFilter==='all'?text('지금은 복습할 오답이 없어요','今は復習する誤答がありません','No missed questions to review','目前没有待复习错题'):text('이 급수에는 복습할 오답이 없어요','この級には復習する誤答がありません','No missed questions for this level','该等级没有待复习错题')}</h3><p>${text('실전·랜덤·게임에서 틀린 문제가 자동으로 이곳에 쌓입니다.','模擬試験・ランダム・ゲームの誤答が自動でここに蓄積されます。','Misses from exams, random practice, and game battles appear here automatically.','实战、随机练习和游戏中的错题会自动出现在这里。')}</p></div>`}`:`<div class="tqReviewQueue"><div class="tqReviewEmpty"><h3>${text('아직 틀린 문제가 없어요','まだ間違えた問題がありません','No missed questions yet','还没有答错的题')}</h3><p>${text('숏츠나 단계별 코스로 첫 문제를 풀면, 틀린 문제가 자동으로 이곳에 쌓여요.','ショートクイズやステップ別コースで最初の問題を解くと、間違えた問題がここに自動でたまります。','Answer a few shorts or course questions and any misses will collect here automatically.','做几道短题或分阶段课程后，答错的题会自动收集到这里。')}</p><div class="tqReviewEmptyActions"><button type="button" onclick="tqStartMode('shorts')">${text('숏츠 5문항 시작','ショート5問を始める','Start 5 shorts','开始5道短题')}</button><button type="button" onclick="HARUMAL_HUB.openPath()">${text('단계별 코스 보기','ステップ別コースを見る','Browse the course','查看分阶段课程')}</button></div></div></div>`}${mastered?`<button class="tqClearMastered" onclick="clearMasteredReview()">${text(`해결 기록 ${mastered}개 정리`,`解決記録${mastered}件を整理`,`Clear ${mastered} mastered records`,`清理${mastered}条已掌握记录`)}</button>`:''}`;
     if(S.lastResult&&['listen','full'].includes(S.lastResult.mode)&&!reviewExamBlocked()){
       if(S.lastResult.mockSet&&typeof activateTopik2BankSet==='function')activateTopik2BankSet(S.lastResult.mockSet,S.lastResult.collectionId||'legacy-original-v1',S.lastResult.choiceOrders);
       const completed=typeof LS!=='undefined'?LS:[];
@@ -572,7 +610,10 @@ function hasVocabTerm(term){const key=vocabKey(term);return !!key&&S.vocab.some(
 function storeVocab(entry){
   S.vocab=Array.isArray(S.vocab)?S.vocab:[];
   if(hasVocabTerm(entry.text))return false;
-  S.vocab.unshift({ja:'',meanings:{},show:false,...entry});save();return true;
+  S.vocab.unshift({ja:'',meanings:{},show:false,...entry});save();
+  window.HARUMAL_ENGINE?.recordAnswer({attemptId:`vocab:${Date.now()}:${S.vocab.length}`,mode:'vocab',skill:'word',
+    questionId:entry.text,activityType:'save',outcome:'ungraded',evidenceQuality:'exposure'});
+  return true;
 }
 
 function addVocabTerm(term=pendingVocab?.term){

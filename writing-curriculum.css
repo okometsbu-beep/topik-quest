@@ -35,3 +35,7 @@ html body.harumal.wcKeyboardOpen .bottom{visibility:hidden;pointer-events:none}
 @media(max-width:390px){.wcLanguage{width:104px;min-width:104px;max-width:104px}.wcHasPrimary .wcHeading h1{font-size:24px}}
 
 html:has(body.wcActive){scroll-padding-bottom:180px}
+
+/* Keep the self-check and the next action in reading order on feedback pages. */
+.wcScreen.wcInlineAction .wcPrimaryAction{position:static;transform:none;width:100%;margin:16px 0;box-shadow:none}
+.wcScreen :is(button,textarea,input){scroll-margin-bottom:var(--wc-action-space,180px)}

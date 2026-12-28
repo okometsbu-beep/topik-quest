@@ -58,6 +58,8 @@ function startMock(level,area='full',options={}){
 function back(){
   const meta=getActive();if(!meta)return false;
   window.stopTimer?.();window.stopListeningAudio?.();window.HARUMAL_LISTENING_PLAYER?.cancel();window.closeSheet?.();window.closeResult?.();
+  const s=state();
+  if(meta.mode==='mock'&&s.view==='real'&&s.real){s.real.active=false;persist()}
   // setView also stops the TOPIK I closure timer, retaining the saved answers for normal resume.
   if(window.HARUMAL_HUB?.openAreas)window.HARUMAL_HUB.openAreas(meta.mode,meta.level);
   else window.setView?.(meta.returnTo);

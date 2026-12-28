@@ -338,7 +338,15 @@
     state.myeongdong.screen='ending';
     return state;
   }
+  function recordTravel(state,slot,q,correct,assisted=false,outcome){
+    if(!window.HARUMAL_ENGINE)return;
+    const sessionId=state.rewardSessionId||`travel:${state.packId}:${state.startedAt}`;
+    const counts=state.learningAttempts??={},attemptOrdinal=counts[slot]=(counts[slot]||0)+1;
+    window.HARUMAL_ENGINE.recordAnswer({attemptId:`${sessionId}:${slot}:${attemptOrdinal}`,sessionId,sessionSlotId:slot,
+      attemptOrdinal,mode:'travel',skill:q.section||'travel',level:q.level,questionId:q.bankId||q.id||slot,selectedIndex:q.selectedIndex,correctIndex:q.answerIndex,choiceOrder:q.choiceOrder,correct,assisted,outcome});
+  }
   function rewardTravelAnswer(state,slot,question,correct,assisted=false){
+    recordTravel(state,slot,question,correct,assisted);
     if(!window.HARUMAL_REWARDS)return;
     if(!state.rewardSessionId){state.rewardSessionId=`travel:legacy:${state.packId}:${state.startedAt||0}`;writeState(state)}
     return window.HARUMAL_REWARDS.answer({source:'travel',sessionId:state.rewardSessionId,slot,question,correct,assisted});
@@ -418,6 +426,7 @@
   function recallSummary(){const entries=recallEntries();return{total:entries.length,due:entries.filter(x=>x.nextDueAt<=Date.now()).length}}
   function practiceContext(){const pack=activePack(),state=readState(pack),session=state?.practiceSession,q=practiceQuestion(pack,session?.bankId);return{pack,state,session,q}}
   function recordPractice(state,session,outcome){
+    if(outcome!=='reveal')recordTravel(state,'recall:'+session.bankId,{bankId:session.bankId},outcome==='match',session.revealed);
     const old=state.practice[session.bankId]||{},unaided=outcome==='match'&&!session.revealed;
     state.practice[session.bankId]={attempts:(Number(old.attempts)||0)+(session.recorded?0:1),unaidedMatches:(Number(old.unaidedMatches)||0)+(unaided?1:0),lastPracticedAt:Date.now(),nextDueAt:Date.now()+(unaided?86400000:600000),lastOutcome:unaided?'unaided':'with-example'};
     session.recorded=true;
@@ -1040,6 +1049,7 @@
   const item=event.menu.find(entry=>entry.id===event.targetItem)||event.menu[0],quantity=Math.max(0,Number(HUB_BUDGET[event.id])||0),cost=item.price*quantity;
   if(quantity!==Number(event.targetQuantity)||cost>Number(event.budget)){
     const tracking=!hubQuestDone(state,event.id);
+    recordTravel(state,`hub:${event.id}`,event,false);
     state.myeongdong.quests[event.id]={...(state.myeongdong.quests[event.id]||{}),rewardAssisted:true};
     state.myeongdong.attempts+=1;state.myeongdong.lastAttemptCorrect=false;state.clockMinutes+=1;state.updatedAt=now();
     writeState(state,tracking?['priceQuestStarted']:[],tracking?{priceQuestWrongSubmissions:1}:null);render();revealFeedback();return;
@@ -1084,6 +1094,7 @@
     const built=order.map(index=>event.tokens[index]);
     const evaluated=free?compositionResult(event,built):null,correct=free?evaluated.grade==='full':built.every((token,index)=>token===event.answer[index]);
     if(free&&!correct){
+      recordTravel(state,`hub:${event.id}`,event,false,false,evaluated.grade==="partial"?"partially_correct":"incorrect");
       const previous=state.myeongdong.quests[event.id]&&typeof state.myeongdong.quests[event.id]==='object'?state.myeongdong.quests[event.id]:{},attempted=Array.isArray(previous.attemptedPhrases)?previous.attemptedPhrases:[],key=compactSentence(evaluated.phrase),unique=!attempted.includes(key),limit=Math.max(0,Number(event.maxPartialRewards)||3),claimed=Math.max(0,Number(previous.partialRewards)||0),reward=evaluated.grade==='partial'&&unique&&claimed<limit?Math.max(0,Number(event.partialReward)||0):0;
       if(unique)attempted.push(key);
       if(reward)state.wallet+=reward;
@@ -1092,7 +1103,8 @@
       HUB_COMPOSE_RESULT[event.id]={...evaluated,earned:reward};writeState(state);render();revealFeedback();return;
     }
     if(!correct){
-      state.myeongdong.quests[event.id]={...(state.myeongdong.quests[event.id]||{}),rewardAssisted:true};
+      recordTravel(state,`hub:${event.id}`,event,false);
+    state.myeongdong.quests[event.id]={...(state.myeongdong.quests[event.id]||{}),rewardAssisted:true};
       state.myeongdong.attempts+=1;state.myeongdong.lastAttemptCorrect=false;state.clockMinutes+=2;state.updatedAt=now();HUB_ORDER[event.id]=[];
       writeState(state);render();revealFeedback();return;
     }
@@ -1158,11 +1170,12 @@
     if(!payload)return;
     const q=payload.display,lesson=scene.dialogueLesson;
     if(lesson&&selected!==q.answerIndex){
+      recordTravel(state,scene.id,{...q,selectedIndex:selected,level:payload.source.level},false);
       state.dialogues=state.dialogues&&typeof state.dialogues==='object'?state.dialogues:{};
       const dialogue=normalizeDialogueState(state.dialogues[scene.id],scene);dialogue.attempts+=1;if(dialogue.firstWrong===null)dialogue.firstWrong=selected;state.dialogues[scene.id]=dialogue;delete SELECTED[scene.id];state.updatedAt=now();writeState(state);render();revealFeedback();return;
     }
     const dialogue=lesson?normalizeDialogueState(state.dialogues?.[scene.id],scene):null,correct=!dialogue?.attempts&&selected===q.answerIndex;
-    rewardTravelAnswer(state,scene.id,{...q,level:payload.source.level},selected===q.answerIndex,!!dialogue?.attempts)
+    rewardTravelAnswer(state,scene.id,{...q,selectedIndex:selected,level:payload.source.level},selected===q.answerIndex,!!dialogue?.attempts)
     const earned=correct?Number(scene.reward??pack.questionReward)||0:0;
     const delayMinutes=correct?2:4,itemReward=correct&&scene.itemReward?scene.itemReward:null;
     state.answers[scene.id]={selected:correct?selected:dialogue?.firstWrong??selected,resolvedSelected:selected,correct,earned,delayMinutes,itemReward,bankId:q.bankId,choiceOrder:Array.from(q.choiceOrder),answeredAt:now()};
