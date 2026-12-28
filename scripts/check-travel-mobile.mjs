@@ -959,7 +959,10 @@ try{
   await evaluate(`document.querySelector('.bgWriting').scrollIntoView({block:'start',behavior:'auto'})`);await sleep(80);await shot('00bd-beginner-grammar-handwriting-complete.png');
   await evaluate(`S.view='home';save();render()`);await sleep(180);
 
+  // Phase 1 keeps a grammar miss in Review after an immediate correction until the learner retries it.
   await evaluate(`(()=>{S.lang='ko';S.view='review';save();render()})()`);await sleep(300);
+  assert.deepEqual(await evaluate(`MALBIT_REVIEW.active().map(item=>({type:item.type,source:item.source,id:item.id}))`),[{type:'activity',source:'grammar',id:'copula'}],'the copula grammar miss must wait in Review after an immediate correction');
+  await evaluate(`(()=>{for(const item of MALBIT_REVIEW.active())MALBIT_REVIEW.resolve(item.key,true);clearMasteredReview();S.lang='ko';S.view='review';save();render()})()`);await sleep(300);
   assert.deepEqual(await evaluate(`(()=>{return{queue:document.querySelectorAll('.tqReviewItem').length,stats:document.querySelectorAll('.tqReviewStats').length,filters:document.querySelectorAll('.tqReviewFilters').length,empty:!!document.querySelector('.tqReviewEmpty'),actions:document.querySelectorAll('.tqReviewEmptyActions button').length,stray:/^\}\s*$/m.test(document.querySelector('.tqReviewScreen').innerText)}})()`),{queue:0,stats:0,filters:0,empty:true,actions:2,stray:false},'empty Review hides the 0/0/0 dashboard and offers a start action instead of claiming a resolution rate');
   await evaluate(`malbitSetTheme('light')`);await sleep(100);
   for(const width of [320,375,390,430]){await setViewport(width,width===320?700:844);await assertReviewFits(`Empty Review light ${width}px`,'light');await shot(`00iz-empty-review-light-${width}.png`)}
