@@ -5,7 +5,10 @@ const h=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const state=()=>typeof S!=='undefined'?S:window.S;
 const lang=()=>['ko','ja','en','zh'].includes(state()?.lang)?state().lang:'ko';
 const L=(ko,ja,en,zh)=>({ko,ja,en,zh}[lang()]);
-function activeMock(){if(state()?.real?.active)return true;try{const q=JSON.parse(localStorage.getItem('topikQuestTopik1Session')||'null');return q?.mode==='real'&&!q.result}catch{return false}}
+function activeMock(){const s=state();
+ if(s?.view==='infinity'&&s.infinity?.active)return false;
+ if(s?.real?.active&&(s.view==='real'||!s.view||!s.real.practiceSession))return true;
+ try{const q=JSON.parse(localStorage.getItem('topikQuestTopik1Session')||'null');return q?.mode==='real'&&!q.result}catch{return false}}
 function highlighted(text,quotes){
  const ranges=[];for(const quote of quotes){if(!quote)continue;let start=0,index;while((index=text.indexOf(quote,start))>=0){ranges.push([index,index+quote.length]);start=index+quote.length}}
  ranges.sort((a,b)=>a[0]-b[0]);const merged=[];for(const r of ranges){const last=merged.at(-1);if(last&&r[0]<=last[1])last[1]=Math.max(last[1],r[1]);else merged.push([...r])}

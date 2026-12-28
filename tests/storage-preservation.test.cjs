@@ -124,3 +124,21 @@ test('the airport route keeps the legacy storage root and leaves old episodes un
     assert.match(pack, new RegExp("id:'" + id + "'"));
   }
 });
+
+test('session, reports and unified attempts recover and merge without double counting',()=>{
+  const ledger=ids=>JSON.stringify({schema:1,events:ids.map(id=>({attemptId:id,mode:'shorts',localDate:'2026-12-28',ts:id,gradable:true,correct:true})),daily:{'2026-12-28':{answered:ids.length,correct:ids.length,modes:['shorts']}}});
+  const seed={topikQuestTopik1Session:JSON.stringify({ids:['a'],answers:{a:2}}),harumalQuestionReportsV1:JSON.stringify({a:{body:'kept'}}),harumalLearningEngineV1:ledger([1,2])};
+  const first=runGuard(seed);
+  const {storage,context}=runGuard({malbitRecoverySnapshotV1:first.storage.get('malbitRecoverySnapshotV1')});
+  const guard=context.MALBIT_STORAGE_GUARD;
+  for(const [key,value] of Object.entries(seed)){
+    assert.equal(storage.get(key),value);assert.ok(guard.durableKeys.includes(key));
+  }
+  const merged=JSON.parse(guard.merge('harumalLearningEngineV1',seed.harumalLearningEngineV1,ledger([2,3])));
+  assert.deepEqual(merged.events.map(e=>e.attemptId),[1,2,3]);
+  assert.equal(merged.daily['2026-12-28'].correct,3);
+  assert.equal(guard.merge('topikQuestTopik1Session',seed.topikQuestTopik1Session,'{"ids":["b"]}'),seed.topikQuestTopik1Session);
+  assert.deepEqual(Object.keys(JSON.parse(guard.merge('harumalQuestionReportsV1',seed.harumalQuestionReportsV1,'{"b":{}}'))),['a','b']);
+  guard.forgetSession();
+  assert.equal(JSON.parse(storage.get(guard.snapshotKey)).storage.topikQuestTopik1Session,undefined);
+});

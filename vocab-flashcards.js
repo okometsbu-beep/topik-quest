@@ -88,6 +88,10 @@ window.harumalFlashcardsFlip=()=>{
 window.harumalFlashcardsGrade=correct=>{
  const a=active();if(!a||!a.revealed||leaving||typeof correct!=='boolean')return;
  leaving=true;gesture=null;const token=++motionVersion,card=document.getElementById('vocabFlashcard');
+ const slot=a.answers.length;
+ window.HARUMAL_ENGINE?.recordAnswer({attemptId:`flashcards:${a.startedAt}:${slot}`,sessionId:String(a.startedAt),
+   sessionSlotId:slot,mode:'flashcards',skill:'word',activityType:'self_rating',questionId:a.items[slot].term,
+   evidenceQuality:'self_report',confidence:correct?1:0,outcome:correct?'ungraded':'needs_review'});
  a.answers.push(correct);a.revealed=false;if(a.answers.length===a.items.length)a.finishedAt=Date.now();
  feedback=correct?L('✓ 기억했어요!','✓ 覚えていた！','✓ You remembered!','✓ 记住了！'):L('↻ 한 번 더 익혀요','↻ もう一度覚えよう','↻ Let’s revisit this one','↻ 再复习一次');
  save();sound(correct);

@@ -289,6 +289,7 @@ function gameTutorMarkup(q,selected){
 }
 async function fileAudio(id,examLevel=Q?.examLevel||1,request){const n=String(id).padStart(3,'0'),folder=Number(examLevel)===2?'topik2':'topik1';for(const x of EXT){if(request&&!request.isCurrent())return null;const u=`audio/${folder}/q${n}.${x}`;try{const r=await fetch(u,{method:'HEAD',cache:'no-store'});if(request&&!request.isCurrent())return null;if(r.ok)return u}catch(e){if(request&&!request.isCurrent())return null;}}return null}
 async function play(id,forceDevice=false){
+ if(Q?.locked)return;
  const q=find(id),player=window.HARUMAL_LISTENING_PLAYER;if(!q)return;const key='topik1:'+(q.bankId||q.id);
  if(!player){toast(T('음성 플레이어를 불러오지 못했어요. 새로고침 후 다시 시도하세요.','音声プレーヤーを読み込めません。再読込してください。','Audio player unavailable. Reload and retry.','播放器未加载，请刷新重试。'));return;}
  if(player.busy(key)){player.cancel();return;}if(Q?.mode==='real'&&Q.played?.[id])return;stopAudio();const exam=Q,questionIndex=Q?.i,screen=S.view,once=Q?.mode==='real';
@@ -298,12 +299,18 @@ async function play(id,forceDevice=false){
 window.t1Play=play;
 function saveQ(){try{localStorage.setItem(SESSION,JSON.stringify(Q))}catch(e){}}
 function rewardQuestion(q,correct,slot,assisted=false){
-  const rewards=window.HARUMAL_REWARDS;if(!rewards||!Q)return;
+  const rewards=window.HARUMAL_REWARDS;if(!Q)return;
   const source=Q.mode==='game'?'expedition':Q.mode==='real'?'topik1-exam':'topik1-random';
   if(!Q.rewardSessionId){Q.rewardSessionId=`${source}:legacy:${Number(Q.examLevel)||1}:${Q.started||Q.gameStage||0}:${Q.ids?.[0]||''}:${Q.ids?.at(-1)||''}:${Number(Q.total)||0}`;saveQ()}
-  return rewards.answer({source,sessionId:Q.rewardSessionId,slot,question:{...q,level:Number(Q.examLevel)||1},correct,assisted});
+  const selectedIndex=Q.answers?.[q.id]??-1;
+  window.HARUMAL_ENGINE?.recordAnswer({attemptId:`t1:${Q.rewardSessionId}:${Q.gameStage||0}:${slot}:${q.id}`,
+    sessionId:Q.rewardSessionId,sessionSlotId:slot,level:Number(Q.examLevel)||1,mode:Q.mode==='real'?'exam':Q.mode==='game'?'game':'random',
+    skill:q.section==='listening'?'listening':'reading',questionId:q.bankId||q.sourceId||q.id,selectedIndex,correctIndex:q.answerIndex,
+    choiceOrder:q.choiceOrder,correct,assisted,outcome:selectedIndex===-1?(Q.mode==='game'?'timed_out':'skipped'):undefined,
+    duration:Q.mode==='real'?Q.answerSeconds?.[Q.ids.indexOf(q.id)]:Q.questionTiming?.seconds});
+  return rewards?.answer({source,sessionId:Q.rewardSessionId,slot,question:{...q,level:Number(Q.examLevel)||1},correct,assisted});
 }
-function clearQ(){Q=null;try{localStorage.removeItem(SESSION)}catch(e){}}
+function clearQ(){Q=null;try{localStorage.removeItem(SESSION);window.MALBIT_STORAGE_GUARD?.forgetSession?.()}catch(e){}}
 function restore(){
   if(Q&&typeof Q==='object'&&!Array.isArray(Q))return Q;
   Q=null;
@@ -640,12 +647,29 @@ function randomShortsIndex(current,examLevel=SH.activeLevel||level()){
 }
 function prepareShortsCard(p,examLevel=SH.activeLevel){const deck=shortsDeck(examLevel);if(SHORTS_CYCLE)SHORTS_CYCLE.migrate(p,deck,examLevel);const item=deck[p.index];p.orderId=item?.bankId||item?.id||null;p.choiceOrder=(item?.bankId||item?.shortChoices)&&BANK?BANK.shuffledOrder(4):null}
 window.startShorts=()=>{SH.activeLevel=level();const p=shortState();p.rewardSessionId=window.HARUMAL_REWARDS?.newSession('shorts');p.index=randomShortsIndex(p.index,SH.activeLevel);p.selected=null;p.locked=false;prepareShortsCard(p);saveShorts();open('shorts')};
+window.retryLearningShort=(lv,id)=>{
+  const index=shortsDeck(lv).findIndex(x=>String(x.bankId||x.id||x.term)===id);
+  if(index<0)return false;
+  SH.activeLevel=lv;
+  const p=shortState(lv);
+  Object.assign(p,{index,cardId:SHORTS_CYCLE?.identity(shortsDeck(lv)[index],lv).id,orderId:null,selected:null,locked:false,rewardSessionId:window.HARUMAL_REWARDS?.newSession('shorts')});
+  prepareShortsCard(p,lv);saveShorts();open('shorts');return true;
+};
 window.pickShorts=i=>{const p=shortState();if(p.locked)return;const next=Number(i);if(p.selected===next)return checkShorts();p.selected=next;saveShorts();render()};
 window.checkShorts=()=>{
   const p=shortState();if(p.locked||p.selected==null)return;
-  const {correct,target}=shortsOptions(p.index),ok=p.selected===correct,today=dayKey();
+  const {correct,target,items}=shortsOptions(p.index),today=dayKey(),lv=SH.activeLevel||level();
+  const slot=Number(p.total)||0,questionId=target.bankId||target.id||target.term||p.index;
+  p.lastAnswerSeconds=window.HARUMAL_QUESTION_TIME?.finish(p,`${p.index}:${slot}`)??null;
+  const result=Object.freeze({attemptId:`shorts:${p.rewardSessionId||lv}:${questionId}:${slot}`,sessionId:p.rewardSessionId||`shorts:${lv}`,
+    sessionSlotId:slot,mode:'shorts',skill:target.section||target.type||'vocab',level:lv,questionId,
+    itemKey:window.HARUMAL_ENGINE?.itemKey('shorts',questionId,lv),selectedIndex:p.selected,correctIndex:correct,
+    choiceOrder:Object.freeze((items||[]).map((x,i)=>x.sourceIndex??i)),correct:p.selected===correct,duration:p.lastAnswerSeconds});
+  const ok=result.correct;
+  p.grade=result;
+  window.HARUMAL_ENGINE?.recordAnswer(result);
   if(window.HARUMAL_REWARDS){if(!p.rewardSessionId){p.rewardSessionId=`shorts:legacy:${SH.activeLevel||level()}`;saveShorts()}window.HARUMAL_REWARDS.answer({source:'shorts',sessionId:p.rewardSessionId,slot:Number(p.total)||0,question:{...target,level:SH.activeLevel||level()},correct:ok})}
-  p.lastAnswerSeconds=window.HARUMAL_QUESTION_TIME?.finish(p,`${p.index}:${p.total||0}`)??null;p.locked=true;p.total=(Number(p.total)||0)+1;p.score=(Number(p.score)||0)+(ok?1:0);p.streak=ok?(Number(p.streak)||0)+1:0;
+  p.locked=true;p.total=(Number(p.total)||0)+1;p.score=Math.min(p.total,Math.max(0,Number(p.score)||0)+(ok?1:0));p.streak=ok?(Number(p.streak)||0)+1:0;
   SH.daily=SH.daily||{};SH.daily[today]=SH.daily[today]||{total:0,score:0};SH.daily[today].total++;if(ok)SH.daily[today].score++;
   saveShorts();render();
 };
@@ -661,11 +685,12 @@ function bindShortsSwipe(){
 function renderShorts(sc){
   navActive('home');const lv=Number(SH.activeLevel)===1?1:2,p=shortState(lv),deck=shortsDeck(lv),item=deck[p.index],set=shortsOptions(p.index,lv),stats=shortsStats(lv),answer=item.bankId?(set.items[set.correct]?.label||item.choices[item.answerIndex]):(item.meaning[S.lang]||item.meaning.ko);
   sc.className='screen tqShortsScreen';
+  if(p.locked&&p.grade)set.correct=p.grade.correctIndex;
   const choices=set.items.map((x,i)=>{
     let cls='shortsChoice';if(p.selected===i)cls+=' selected';if(p.locked&&i===set.correct)cls+=' correct';if(p.locked&&p.selected===i&&i!==set.correct)cls+=' wrong';
     const label=item.bankId?x.label:(x.meaning[S.lang]||x.meaning.ko);return `<button class="${cls}" onclick="pickShorts(${i})" ${p.locked?'disabled':''}><i>${i+1}</i><span>${E(label)}</span></button>`;
   }).join('');
-  const ok=p.locked&&p.selected===set.correct;
+  const ok=p.locked&&(p.grade?.correct??(p.selected===set.correct));
   const bankItem=item.bankId&&BANK?.byId?BANK.byId(item.bankId):null,bankQuestion=bankItem&&BANK?.present?BANK.present(bankItem,set.items.map(x=>x.sourceIndex)):null,fastReview=!!(bankItem?.coach?.shortsFastReview||item.shortsFastReview);
   const explanationI18n=bankQuestion?.explanationI18n||(item.bankId&&BANK?.explain?BANK.explain(item.bankId,set.correct,set.items.map(x=>x.label)):item.explanationI18n);
   const detail=item.bankId?(explanationI18n?.[S.lang]||explanationI18n?.ko||T('정답과 문맥을 함께 확인하세요.','正解と文脈を一緒に確認しましょう。','Check the answer together with its context.','请结合语境核对答案。')):(explanationI18n?.[S.lang]||explanationI18n?.ko||`${T('예문','例文','Example','例句')}: ${item.example}`);
@@ -673,7 +698,7 @@ function renderShorts(sc){
   const feedback=p.locked?`<div class="shortsFeedback ${ok?'good':'bad'}"><b>${ok?T('정답이에요!','正解です！','Correct!','回答正确！'):T('한 번 더 기억해요','もう一度覚えましょう','Remember this one','再记一次')}</b><p>${item.bankId?`${T('정답','正解','Answer','答案')}: `:''}${E(answer)}</p><small class="shortsFeedbackSummary">${E(feedbackSummary||detail)}</small></div>`:'';
   const fullReview=p.locked&&fastReview?`<details class="shortsExplanation"><summary>${T('전체 해설 보기','詳しい解説を見る','View full explanation','查看完整解析')}</summary><small>${E(detail)}</small></details>`:'';
   const instruction=item.bankId?T('짧은 TOPIK 어휘·문법 문제입니다. 가장 알맞은 답을 고르세요.','短いTOPIK語彙・文法問題です。最も適切な答えを選んでください。','Choose the best answer for this quick TOPIK vocabulary or grammar question.','这是一道TOPIK词汇语法快题，请选择最合适的答案。'):T('한국어 표현을 보고 내 언어의 가장 가까운 뜻을 고르세요.','韓国語の表現を見て、自分の言語で最も近い意味を選んでください。','Read the Korean expression and choose its closest equivalent in your language.','阅读韩语表达，选择你语言中最接近的对应意思。');
-  const reviewBadge=p.isReview?`<span class="shortsReviewBadge">↻ ${T('간격 복습','間隔復習','Spaced review','间隔复习')}</span>`:'';
+  const reviewBadge=p.isReview?`<span class="shortsReviewBadge">↻ ${T('2회차','2周目','Round 2','第二轮')}</span>`:'';
   sc.innerHTML=`<div class="shortsTop"><button onclick="setView('home')">‹</button><b>${T('숏츠 모드','ショーツモード','Shorts Mode','短题模式')}</b><div class="shortsTopActions"><span>🔥 ${Number(p.streak)||0}</span>${modeLangButton('shortsLang')}</div></div><div class="shortsProgress"><i style="width:${Math.max(8,(stats.total%10+1)*10)}%"></i></div><article class="shortsCard">${window.HARUMAL_QUESTION_TOOLS?.badge(bankQuestion||item,{level:lv,section:'vocabulary',namespace:'SHORTS'})||''}<span class="shortsType">${shortType(item.type)}</span><span class="shortsLevel">TOPIK ${lv===1?'I':'II'} · ${item.difficulty||''}</span>${reviewBadge}<div class="shortsWord ${item.bankId?'bank':''}">${E(item.term)}</div><div class="shortsInstruction">${instruction}</div><div class="shortsChoices">${choices}</div>${feedback}<div class="shortsAction">${p.locked?`<button onclick="nextShorts()">${T('다음 문제','次の問題','Next question','下一题')} ›</button><div class="shortsSwipe">${T('좌우로 스와이프하여 다음 문제로','左右にスワイプして次の問題へ','Swipe left or right for the next question','左右滑动进入下一题')}</div>`:`<div class="doubleTapHint">${T('한 번 탭해 선택 · 같은 답을 다시 탭하면 즉시 제출','1回タップで選択・同じ答をもう一度タップすると提出','Tap once to select · tap the same answer again to submit','点一次选择 · 再点同一答案立即提交')}</div><button class="shortsSkip" onclick="skipShorts()">↻ ${T('다른 문제 랜덤 출력','別の問題をランダム表示','Show another random question','随机换一道题')}</button>`}</div>${fullReview}${window.HARUMAL_QUESTION_TOOLS?.footer(bankQuestion||item,{level:lv,section:'vocabulary',namespace:'SHORTS'})||''}</article>`;
   setTimeout(bindShortsSwipe,0);
   if(!p.locked){window.HARUMAL_QUESTION_TIME?.begin(SH.levels[lv],`${p.index}:${p.total||0}`);saveShorts()}

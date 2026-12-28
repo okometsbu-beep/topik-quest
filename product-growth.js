@@ -13,7 +13,7 @@ const INSTALL_KEY='malbitInstallIdV1';
 const LANG_INDEX={ko:0,ja:1,en:2,zh:3};
 const DEFAULT_PREFS={analytics:false,reminder:false,reminderTime:'19:00',browserNotifications:false,lastNotified:''};
 let growthPrefs={...DEFAULT_PREFS,...read(GROWTH_PREFS_KEY,{})};
-let lastRoute='',lastT1Completion='',lastTracked={signature:'',at:0};
+let lastRoute='',lastTracked={signature:'',at:0};
 
 function read(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v??fallback}catch(e){return fallback}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
@@ -46,11 +46,24 @@ function questionMeta(){
   return{level:currentLevel(),mode:routeName()}
 }
 
+window.HARUMAL_ENGINE?.subscribe(e=>{
+  if(e.mode!=='shorts'&&!String(e.attemptId).startsWith('t1:'))return;
+  track('question_complete',{level:e.examLevel,mode:e.mode,questionId:e.questionId,choice:e.selectedIndex,
+    correct:e.correct,timedOut:e.outcome==='timed_out'});
+});
 if(typeof window.t1Pick==='function'){
-  const base=window.t1Pick;window.t1Pick=function(value){const before=currentT1(),id=before?.ids?.[before.i],selected=before?.answers?.[id],meta=questionMeta(),submitting=Number(selected)===Number(value);track(submitting?'answer_submit':'answer_select',{...meta,choice:Number(value)});const out=base.apply(this,arguments);setTimeout(()=>{const after=currentT1(),key=`${after?.mode}:${after?.gameStage||0}:${id}:${after?.total||0}`;if(after?.locked&&key!==lastT1Completion){lastT1Completion=key;track('question_complete',{...meta,choice:Number(value),correct:after.mode==='game'?after.last?.ok===true:Number(value)===Number([...window.TOPIK1_LISTENING_DATA,...window.TOPIK1_READING_DATA].find(x=>String(x.id)===String(id))?.answerIndex),timedOut:after.last?.timedOut===true})}},0);return out};
+  const base=window.t1Pick;window.t1Pick=function(value){
+    const q=currentT1(),selected=q?.answers?.[q.ids?.[q.i]];
+    track(selected!=null&&Number(selected)===Number(value)?'answer_submit':'answer_select',{...questionMeta(),choice:Number(value)});
+    return base.apply(this,arguments);
+  };
 }
 if(typeof window.pickShorts==='function'){
-  const base=window.pickShorts;window.pickShorts=function(value){const meta=questionMeta(),sh=read(SHORTS_KEY,{}),p=sh.levels?.[meta.level]||sh.levels?.[String(meta.level)]||{},submitting=Number(p.selected)===Number(value);track(submitting?'answer_submit':'answer_select',{...meta,choice:Number(value)});const before=Number(p.total)||0,out=base.apply(this,arguments),next=read(SHORTS_KEY,{}),after=next.levels?.[meta.level]||next.levels?.[String(meta.level)]||{};if(Number(after.total)>before)track('question_complete',{...meta,choice:Number(value),correct:Number(after.score)>Number(p.score)});return out};
+  const base=window.pickShorts;window.pickShorts=function(value){
+    const meta=questionMeta(),selected=read(SHORTS_KEY,{}).levels?.[meta.level]?.selected;
+    track(selected!=null&&Number(selected)===Number(value)?'answer_submit':'answer_select',{...meta,choice:Number(value)});
+    return base.apply(this,arguments);
+  };
 }
 document.addEventListener('click',event=>{if(!['infinity','real'].includes(S.view))return;const choice=event.target?.closest?.('.choice[data-choice],.picHit[data-choice]');if(!choice)return;const meta=questionMeta(),submitting=choice.classList.contains('selected');track(submitting?'answer_submit':'answer_select',{...meta,choice:Number(choice.dataset.choice)})},{capture:true});
 if(typeof window.submitInfinity==='function'){

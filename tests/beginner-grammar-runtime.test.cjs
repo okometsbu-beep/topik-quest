@@ -34,7 +34,7 @@ function runtime(seed = {}) {
     if (file === 'beginner-grammar.js') {
       source = source.replace(
         'refreshCompletion};',
-        'refreshCompletion,nextIncomplete,draftResume,currentWritingIndex:()=>writingIndex};'
+        'refreshCompletion,nextIncomplete,draftResume,initPad,currentWritingIndex:()=>writingIndex};'
       );
     }
     vm.runInContext(source, context, { filename: file });
@@ -166,4 +166,31 @@ test('example translations and teaching notes render as separate fields', () => 
   assert.match(source, /class="bgExampleMeaning"/u);
   assert.match(source, /class="bgExampleNote"/u);
   assert.match(source, /講師メモ/u);
+});
+
+test('grammar retry retains first mistake and completion, handwriting needs a real stroke',()=>{
+  const {context:c,values}=runtime();
+  vm.runInContext(fs.readFileSync(path.join(root,'learning-bus.js'),'utf8'),c);
+  const item=c.MALBIT_BEGINNER_GRAMMAR_V1.lessons[0];
+  c.malbitGrammarLesson(item.id);
+  c.malbitGrammarDraft('wrong');
+  assert.equal(c.malbitGrammarSubmit(null,true),false);
+  c.malbitGrammarRetry();
+  c.malbitGrammarDraft(item.drill.accepted[0]);
+  assert.equal(c.malbitGrammarSubmit(null,true),true);
+  c.malbitGrammarRetry();
+  assert.equal(JSON.parse(values.get('malbitBeginnerV1')).grammarV1.quizCorrect[item.id],true);
+  assert.deepEqual(Array.from(c.HARUMAL_ENGINE.snapshot().events,e=>[e.firstAttempt,e.correct]),[[true,false],[false,true]]);
+  const listeners={},canvas={getBoundingClientRect:()=>({left:0,top:0,width:260}),addEventListener:(k,f)=>listeners[k]=f,
+    getContext:()=>({setTransform(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},stroke(){}})};
+  c.document.getElementById=id=>id==='malbitGrammarCanvas'?canvas:null;
+  c.MALBIT_BEGINNER_GRAMMAR_INTERNALS.initPad();
+  const evt={preventDefault(){},clientX:2,clientY:3};
+  listeners.pointerdown(evt);listeners.pointerup(evt);
+  assert.equal(c.malbitGrammarWritingDone(),false);
+  listeners.pointerdown(evt);listeners.pointermove({...evt,clientX:8,getCoalescedEvents:()=>[]});listeners.pointerup(evt);
+  assert.equal(c.malbitGrammarWritingDone(),false);
+  listeners.pointerdown(evt);listeners.pointermove({...evt,clientX:30,getCoalescedEvents:()=>[]});listeners.pointerup(evt);
+  assert.equal(c.malbitGrammarWritingDone(),true);
+  assert.equal(c.malbitGrammarWritingDone(),false);
 });

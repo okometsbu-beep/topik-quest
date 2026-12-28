@@ -29,7 +29,7 @@ export async function verifyWritingUsability({ evaluate, tap, shot, setViewport,
   const readLegacy = () => evaluate(`(()=>{
     const core=JSON.parse(localStorage.getItem('topikQuestV8'));
     delete core.view;delete core.lang;delete core.transCache;
-    const roots=Object.fromEntries(MALBIT_STORAGE_GUARD.durableKeys.filter(k=>!['topikQuestV8','${KEY}','malbitJourneyEventsV1','harumalRewardsV1'].includes(k)).map(k=>[k,localStorage.getItem(k)]));
+    const roots=Object.fromEntries(MALBIT_STORAGE_GUARD.durableKeys.filter(k=>!['topikQuestV8','${KEY}','malbitJourneyEventsV1','harumalRewardsV1','harumalLearningEngineV1','malbitLearningEventsV1'].includes(k)).map(k=>[k,localStorage.getItem(k)]));
     if(roots.malbitProductPrefsV1){const p=JSON.parse(roots.malbitProductPrefsV1);delete p.theme;roots.malbitProductPrefsV1=JSON.stringify(p)}
     return{core,roots};
   })()`);
@@ -80,17 +80,22 @@ export async function verifyWritingUsability({ evaluate, tap, shot, setViewport,
     const root=document.querySelector('.wcScreen'),bars=[...root.querySelectorAll('.wcPrimaryAction')],bar=bars[0],button=bar?.querySelector('button'),nav=document.querySelector('.nav');
     if(!bar||!button||!nav)return{missing:true,count:bars.length};
     const rect=el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}},b=rect(bar),a=rect(button),n=rect(nav),hit=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2),style=getComputedStyle(bar),v=window.visualViewport;
-    return{missing:false,count:bars.length,position:style.position,bar:b,button:a,nav:n,navDisplay:getComputedStyle(nav).display,navVisibility:getComputedStyle(nav).visibility,innerWidth,innerHeight,viewport:{height:v?.height||innerHeight,offsetTop:v?.offsetTop||0},hit:hit===button||button.contains(hit),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth,root.scrollWidth)-innerWidth,space:parseFloat(getComputedStyle(root).paddingBottom),theme:document.documentElement.dataset.theme};
+    return{missing:false,count:bars.length,inline:root.classList.contains('wcInlineAction'),position:style.position,bar:b,button:a,nav:n,navDisplay:getComputedStyle(nav).display,navVisibility:getComputedStyle(nav).visibility,innerWidth,innerHeight,viewport:{height:v?.height||innerHeight,offsetTop:v?.offsetTop||0},hit:hit===button||button.contains(hit),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth,root.scrollWidth)-innerWidth,space:parseFloat(getComputedStyle(root).paddingBottom),theme:document.documentElement.dataset.theme};
   })()`);
   const assertAction = async (label, { keyboard = false, theme } = {}) => {
     const value = await inspectAction();
     assert.equal(value.missing, false, label + ': action, button and navigation exist');
     assert.equal(value.count, 1, label + ': exactly one primary action bar');
-    assert.equal(value.position, 'fixed', label + ': action stays fixed');
+    const inView = value.bar.top >= -1 && value.bar.bottom <= value.innerHeight + 1;
+    if (value.inline) assert.equal(value.position, 'static', label + ': feedback action stays in reading order');
+    else {
+      assert.equal(value.position, 'fixed', label + ': action stays fixed');
+      assert.ok(value.bar.top >= -1 && value.bar.bottom <= value.innerHeight + 1, label + ': action visible in initial viewport');
+      assert.equal(value.hit, true, label + ': action is not covered by navigation or another layer');
+    }
     assert.ok(value.button.width >= 44 && value.button.height >= 44, label + ': usable touch target');
     assert.ok(value.bar.left >= -1 && value.bar.right <= value.innerWidth + 1, label + ': action fits the width');
-    assert.ok(value.bar.top >= -1 && value.bar.bottom <= value.innerHeight + 1, label + ': action visible in initial viewport');
-    assert.equal(value.hit, true, label + ': action is not covered by navigation or another layer');
+    if (value.inline && inView) assert.equal(value.hit, true, label + ': feedback action is visible and unobscured');
     assert.ok(value.overflow <= 1, label + ': no horizontal overflow ' + JSON.stringify(value));
     assert.ok(value.space >= value.bar.height, label + ': content reserves at least the complete action height');
     if (theme) assert.equal(value.theme, theme);
@@ -99,7 +104,7 @@ export async function verifyWritingUsability({ evaluate, tap, shot, setViewport,
       assert.ok(value.bar.bottom <= value.viewport.height + value.viewport.offsetTop + 1, label + ': action is above the simulated keyboard');
     } else {
       assert.ok(value.nav.height > 0, label + ': normal navigation remains visible');
-      assert.ok(value.bar.bottom <= value.nav.top + 1, label + ': action is above bottom navigation');
+      if (!value.inline || inView) assert.ok(value.bar.bottom <= value.nav.top + 1, label + ': action is above bottom navigation');
     }
     return value;
   };
@@ -137,7 +142,7 @@ export async function verifyWritingUsability({ evaluate, tap, shot, setViewport,
         await evaluate(`scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})`); await sleep(40);
         const action = await assertAction(label + ' scrolled', { theme });
         const bottom = await evaluate(`(()=>{const root=document.querySelector('.wcScreen'),nodes=[...root.querySelectorAll('button,summary,textarea,.wcChoices label')].filter(node=>!node.closest('.wcPrimaryAction')&&node.getClientRects().length>0);return nodes.length?Math.max(...nodes.map(node=>node.getBoundingClientRect().bottom)):0})()`);
-        assert.ok(bottom <= action.bar.top + 1, label + ': final content scrolls clear of the fixed action');
+        assert.ok(bottom <= (action.inline ? action.nav.top : action.bar.top) + 1, label + ': final content scrolls clear of the ' + (action.inline ? 'bottom navigation' : 'fixed action'));
       }
     }
   };

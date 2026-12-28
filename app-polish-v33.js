@@ -44,7 +44,7 @@ function installListeningGates(){
 
 function patchStatsLanguage(){
   if(appState()?.view!=='stats')return;const button=document.querySelector('.malbitStats .malbitPageTitle>button,.malbitPageTitle>button');if(!button)return;
-  button.textContent=typeof LANGS!=='undefined'?(LANGS[appState()?.lang]?.flag||'🌐'):'🌐';button.setAttribute('onclick','event.stopPropagation();flagMenu()');button.setAttribute('aria-label',L('언어 변경','言語を変更','Change language','更改语言'));button.title=L('언어 변경','言語を変更','Change language','更改语言')
+  button.textContent=typeof LANGS!=='undefined'?(LANGS[appState()?.lang]?.flag||'🌐'):'🌐';button.setAttribute('onclick','event.stopPropagation();flagMenu(this)');button.setAttribute('aria-label',L('언어 변경','言語を変更','Change language','更改语言'));button.title=L('언어 변경','言語を変更','Change language','更改语言')
 }
 function patchMoreListening(){
   if(appState()?.view!=='more'||document.querySelector('.malbitListeningSetting'))return;const mode=listeningMode(),theme=document.querySelector('.malbitThemeSetting'),language=[...document.querySelectorAll('.malbitSetting')].find(node=>/앱 언어|アプリの言語|App language|应用语言/.test(node.textContent));const anchor=theme||language;if(!anchor)return;

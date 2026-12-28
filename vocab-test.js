@@ -22,7 +22,10 @@ window.harumalVocabTestSubmit=event=>{
  event?.preventDefault();if(event?.isComposing)return false;
  const a=attempt();if(!a||a.finishedAt)return false;
  const item=a.items[a.answers.length],answer=normalize(a.draft);if(!item||!answer)return false;
- a.answers.push({text:answer,ok:answer===normalize(item.term)});a.draft='';
+ const ok=answer===normalize(item.term),slot=a.answers.length;
+ window.HARUMAL_ENGINE?.recordAnswer({attemptId:`vocab-test:${a.startedAt}:${slot}`,sessionId:a.rewardSessionId||String(a.startedAt),
+   sessionSlotId:slot,mode:'vocab-test',skill:'word',activityType:'recall',questionId:item.term,correct:ok});
+ a.answers.push({text:answer,ok});a.draft='';
  if(a.answers.length===a.items.length){a.finishedAt=Date.now();if(window.HARUMAL_REWARDS){if(!a.rewardSessionId){a.rewardSessionId=`vocabulary:legacy:${a.startedAt||0}`;save()}a.items.forEach((question,slot)=>window.HARUMAL_REWARDS.answer({source:'vocabulary',sessionId:a.rewardSessionId,slot,question:{...question,level:1},correct:a.answers[slot]?.ok===true}))}}save();render();window.scrollTo?.({top:0,behavior:'auto'});return false;
 };
 window.harumalVocabTestRetry=()=>{const a=attempt();if(a?.finishedAt)start(a.items.filter((_,i)=>!a.answers[i]?.ok))};

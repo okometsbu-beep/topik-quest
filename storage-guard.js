@@ -8,6 +8,7 @@
     'harumalWritingCurriculumV1',
     'harumalRewardsV1',
     'harumalQuestionReportsV1',
+    'topikQuestTopik1Session','harumalLearningEngineV1',
     'harumalLearningPathV1','harumalGrowthLearningV1',
     'topikQuestExamLevel',
     'topikQuestShortsV1',
@@ -74,6 +75,39 @@
     }catch(error){}
     return [...keys];
   }
+  // Import and recovery use the same conflict rules. Never splice two active exams.
+  function merge(key,current,incoming){
+    const b=JSON.parse(incoming);
+    if(key==='harumalLearningEngineV1'&&(b?.schema!==1||!Array.isArray(b.events)))throw Error('Invalid learning ledger');
+    if(!current)return incoming;
+    let a;
+    try{a=JSON.parse(current)}catch{return incoming}
+    if(key==='topikQuestTopik1Session')return a?.ids?.length?current:incoming;
+    if(key==='harumalQuestionReportsV1'){
+      for(const [id,row] of Object.entries(b)){
+        if(!Object.hasOwn(a,id)||String(row.updatedAt)>String(a[id].updatedAt))Object.defineProperty(a,id,{value:row,enumerable:true,configurable:true});
+      }
+      return JSON.stringify(a);
+    }
+    if(key==='malbitWrongReviewV3')return JSON.stringify({...b,...a,items:{...b.items,...a.items}});
+    if(key==='malbitLearningEventsV1'){
+      const seen=new Set(a.map(e=>e.key));
+      return JSON.stringify([...a,...b.filter(e=>!seen.has(e.key))].sort((x,y)=>x.ts-y.ts));
+    }
+    if(key!=='harumalLearningEngineV1')return incoming;
+    if(a?.schema!==1||!Array.isArray(a.events))return current;
+    const ids=new Set(a.events.map(e=>e.attemptId));
+    for(const e of b.events){
+      if(!e?.attemptId||ids.has(e.attemptId))continue;
+      ids.add(e.attemptId);a.events.push(e);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(e.localDate))continue;
+      const day=(a.daily??={})[e.localDate]??={answered:0,correct:0,sessionsCompleted:0,modes:[]};
+      if(!day.modes.includes(e.mode))day.modes.push(e.mode);
+      if(e.gradable){day.answered++;if(e.correct)day.correct++}
+    }
+    a.events.sort((x,y)=>x.ts-y.ts);
+    return JSON.stringify(a);
+  }
   function capture(reason){
     const previous=readSnapshot(),storage={...(previous?.storage||{})};
     for(const key of trackedKeys()){
@@ -102,6 +136,11 @@
       if(!DURABLE_KEYS.includes(key)&&!PREFIXES.some(prefix=>key.startsWith(prefix)))continue;
       try{
         const current=localStorage.getItem(key);
+        if(['harumalLearningEngineV1','harumalQuestionReportsV1','topikQuestTopik1Session'].includes(key)){
+          const combined=merge(key,current,String(value));
+          if(combined!==current){localStorage.setItem(key,combined);restored.push(key)}
+          continue;
+        }
         if(key==='harumalRewardsV1'&&current!=null){
           const merged=mergeRewardRoots(current,String(value));
           if(merged!==current){localStorage.setItem(key,merged);restored.push(key)}
@@ -121,13 +160,17 @@
     }
     return restored;
   }
+  function forgetSession(){
+    const snapshot=readSnapshot();
+    if(snapshot){delete snapshot.storage.topikQuestTopik1Session;localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(snapshot))}
+  }
   function clear(){
     try{localStorage.removeItem(SNAPSHOT_KEY)}catch(error){}
   }
 
   const restored=restore();
   capture(restored.length?'recovered':'startup');
-  window.MALBIT_STORAGE_GUARD=Object.freeze({snapshotKey:SNAPSHOT_KEY,durableKeys:DURABLE_KEYS,capture,restore,clear});
+  window.MALBIT_STORAGE_GUARD=Object.freeze({snapshotKey:SNAPSHOT_KEY,durableKeys:DURABLE_KEYS,merge,capture,restore,forgetSession,clear});
   window.addEventListener?.('pagehide',()=>capture('pagehide'));
   document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')capture('hidden')});
   window.setInterval?.(()=>capture('interval'),20000);

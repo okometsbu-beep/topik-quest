@@ -98,3 +98,14 @@ test('completed TOPIK II section/full mock results keep same-area restart and Ba
 test('completed TOPIK I mocks also restart through readiness in the selected area',()=>{
  const {c,nodes}=boot();c.HARUMAL_PRACTICE.startMock(1,'listening');c.Q.result={total:0};c.saveQ();c.S.view='t1result';c.render();assert.equal(c.HARUMAL_PRACTICE.getActive().completed,true);assert.ok(nodes.screen.querySelector('[data-practice-restart]'));const started=c.Q.started;c.HARUMAL_PRACTICE.restart();assert.equal(c.S.view,'mockReady');assert.equal(c.selectedArea,'listening');assert.equal(c.Q.started,started);
 });
+
+test('leaving a live mock releases transcript protection for the next random listening item',()=>{
+ const {c,load}=boot({listening:'on'});
+ load('listening-transcripts.js');
+ c.HARUMAL_PRACTICE.startMock(2,'listening');
+ assert.equal(c.HARUMAL_TRANSCRIPTS.activeMock(),true);
+ c.HARUMAL_PRACTICE.back();
+ assert.equal(c.S.real.active,false);
+ c.HARUMAL_PRACTICE.startRandom(2,'listening');
+ assert.equal(c.HARUMAL_TRANSCRIPTS.activeMock(),false);
+});

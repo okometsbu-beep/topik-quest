@@ -30,7 +30,7 @@ export async function verifyWritingCurriculum({evaluate,tap,shot,setViewport,sen
     delete core.view;delete core.lang;delete core.transCache;
     // Navigation analytics append mode_enter events by design. They are restored
     // with the complete storage snapshot below, not treated as learner progress.
-    const roots=Object.fromEntries(MALBIT_STORAGE_GUARD.durableKeys.filter(k=>!['topikQuestV8','${KEY}','malbitJourneyEventsV1','harumalRewardsV1'].includes(k)).map(k=>[k,localStorage.getItem(k)]));
+    const roots=Object.fromEntries(MALBIT_STORAGE_GUARD.durableKeys.filter(k=>!['topikQuestV8','${KEY}','malbitJourneyEventsV1','harumalRewardsV1','harumalLearningEngineV1','malbitLearningEventsV1'].includes(k)).map(k=>[k,localStorage.getItem(k)]));
     if(roots.malbitProductPrefsV1){const prefs=JSON.parse(roots.malbitProductPrefsV1);delete prefs.theme;roots.malbitProductPrefsV1=JSON.stringify(prefs)}
     return{core,roots};
   })()`);
@@ -150,8 +150,10 @@ export async function verifyWritingCurriculum({evaluate,tap,shot,setViewport,sen
     assert.equal(attempt.mode,'independent');assert.equal(attempt.helpUsed,false);assert.equal(attempt.evaluation.form,'observed');
     await click(`harumalWritingSelfCheck('${attempt.id}','checked')`);
     assert.equal((await state()).attempts.at(-1).selfCheck.source,'learner');await assertHonest('self-check');
-    const clearance=await evaluate(`(()=>{const sc=document.querySelector('.wcScreen.wcHasPrimary'),bar=sc.querySelector('.wcPrimaryAction'),r=bar.getBoundingClientRect();return{padding:parseFloat(getComputedStyle(sc).paddingBottom),required:r.height+innerHeight-r.bottom+24}})()`);
-    assert.ok(clearance.padding>=clearance.required-1,`writing feedback must reserve fixed-action clearance: ${JSON.stringify(clearance)}`);
+    const clearance=await evaluate(`(()=>{const sc=document.querySelector('.wcScreen.wcHasPrimary'),bar=sc.querySelector('.wcPrimaryAction'),r=bar.getBoundingClientRect(),nav=document.querySelector('.nav'),feedback=sc.querySelector('.wcFeedback');return{inline:sc.classList.contains('wcInlineAction'),position:getComputedStyle(bar).position,padding:parseFloat(getComputedStyle(sc).paddingBottom),required:r.height+innerHeight-r.bottom+24,navHeight:nav?.getBoundingClientRect().height||0,barTop:r.top,feedbackTop:feedback?.getBoundingClientRect().top??r.top}})()`);
+    assert.ok(clearance.padding>=clearance.navHeight+24-1,`writing feedback must clear the bottom navigation: ${JSON.stringify(clearance)}`);
+    if(clearance.inline)assert.ok(clearance.position==='static'&&clearance.barTop>=clearance.feedbackTop,`inline feedback action must stay in reading order after the self-check: ${JSON.stringify(clearance)}`);
+    else assert.ok(clearance.padding>=clearance.required-1,`writing feedback must reserve fixed-action clearance: ${JSON.stringify(clearance)}`);
     await click("harumalWritingGo('item','I01')");await click("harumalWritingSubmit('I01')");
     assert.equal((await state()).attempts.length,3,'reopening and resubmitting unchanged text cannot duplicate evidence');
     await tap('.wcTopline .wcButton--icon',0,100);await tap('.wcTopline .wcButton--icon',0,100);
