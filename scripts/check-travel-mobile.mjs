@@ -1747,7 +1747,7 @@ try{
   assert.equal(cycled.cycle,1,'exhaustion must start the first review cycle');
   assert.equal(cycled.isReview,true,'intentional repeat must persist as review');
   assert.notEqual(cycled.familyId,exhausted.currentFamily,'cycle wrap must not immediately repeat the current semantic family');
-  assert.match(cycled.badge,/間隔復習/u,'Japanese review marker must be visible');
+  assert.match(cycled.badge,/2周目/u,'Japanese second-round marker must be visible');
   await evaluate(`malbitSetTheme('light')`);await sleep(100);
   for(const width of [320,375,390,430]){await setViewport(width,width===320?700:844);await assertShortsFits(`cycled Shorts light ${width}px`,'light')}
   await setViewport(390,844);await shot('00bc-shorts-spaced-review-light.png');
@@ -1758,7 +1758,7 @@ try{
   const restored=await evaluate(`(()=>{const state=JSON.parse(localStorage.getItem('topikQuestShortsV1')).levels['1'];return{cardId:state.cardId,term:document.querySelector('.shortsWord')?.textContent.trim(),badge:document.querySelector('.shortsReviewBadge')?.textContent.trim()}})()`);
   assert.equal(restored.cardId,cycled.cardId,'reload must restore the same stable Shorts card');
   assert.equal(restored.term,cycled.term,'reload must not drift to the old numeric index');
-  assert.match(restored.badge,/間隔復習/u,'reload must preserve the review disclosure');
+  assert.match(restored.badge,/2周目/u,'reload must preserve the second-round disclosure');
 
   await evaluate(`S.view='home';save();render()`);await sleep(1000);await shot('01-game-entry.png');
   const durableBefore=await evaluate(`({vocab:JSON.parse(localStorage.getItem('topikQuestV8')).vocab,gameUnlock:JSON.parse(localStorage.getItem('topikQuestV8')).gameUnlock,game:localStorage.getItem('topikQuestTopik1GameV1'),review:localStorage.getItem('malbitWrongReviewV3')})`);
