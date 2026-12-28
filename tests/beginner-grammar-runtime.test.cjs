@@ -188,7 +188,9 @@ test('grammar retry retains first mistake and completion, handwriting needs a re
   const evt={preventDefault(){},clientX:2,clientY:3};
   listeners.pointerdown(evt);listeners.pointerup(evt);
   assert.equal(c.malbitGrammarWritingDone(),false);
-  listeners.pointerdown(evt);listeners.pointermove({...evt,clientX:30});listeners.pointerup(evt);
+  listeners.pointerdown(evt);listeners.pointermove({...evt,clientX:8,getCoalescedEvents:()=>[]});listeners.pointerup(evt);
+  assert.equal(c.malbitGrammarWritingDone(),false);
+  listeners.pointerdown(evt);listeners.pointermove({...evt,clientX:30,getCoalescedEvents:()=>[]});listeners.pointerup(evt);
   assert.equal(c.malbitGrammarWritingDone(),true);
   assert.equal(c.malbitGrammarWritingDone(),false);
 });
