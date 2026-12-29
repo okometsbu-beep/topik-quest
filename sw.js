@@ -1,4 +1,4 @@
-const VERSION='187',CACHE_PREFIX='harumal-v',CACHE=CACHE_PREFIX+VERSION;
+const VERSION='188',CACHE_PREFIX='harumal-v',CACHE=CACHE_PREFIX+VERSION;
 // Earlier releases wrote their caches under the retired MALBIT prefix. Keep deleting them so an
 // upgraded install does not keep a full stale shell next to the current one.
 const RETIRED_CACHE_PREFIX='malbit-v';
@@ -9,14 +9,14 @@ const RETIRED_CACHE_PREFIX='malbit-v';
 const SHELL=Object.freeze([
   './','./index.html','./manifest.webmanifest','./icon.svg',
   './styles.css','./harumal-ui.css','./travel-adventure.css','./haruman-intro.css','./writing-curriculum.css','./growth-learning.css','./listening-player.css','./learning-hub.css','./beginner-hangul.css','./vocab-flashcards.css',
-  './legacy-data.js','./legacy-core.js','./site-patch.js','./site-patch-core.js','./storage-guard.js','./learning-bus.js','./tts-quality.js',
+  './legacy-data.js','./legacy-core.js','./site-patch.js','./site-patch-core.js','./storage-guard.js','./learning-bus.js','./learning-scheduler.js','./tts-quality.js',
   './haruman-intro.js','./harumal-ui.js','./haruman-mascot.js','./app-touch.js',
   './topik1.js','./learning-features.js','./practice-sessions.js','./question-bank-engine.js','./practice-results.js','./question-tools.js','./shorts-cycle.js',
   './vocabulary-grammar.js','./vocabulary-selection.js','./vocabulary-translation.js','./vocab-editor.js','./vocab-test.js','./vocab-flashcards.js','./writing-answers.js',
   './learning-hub.js','./learning-rewards.js','./beginner-grammar.js','./product-polish.js','./product-growth.js',
   './travel-mode.js','./travel-adventure.js','./travel-rpg-engine.js','./listening-audio.js','./listening-player.js',
   './app-polish-v22.js','./app-polish-v24.js','./app-polish-v33.js','./app-polish-v34.js','./app-polish-v35.js',
-  './growth-learning.js','./growth-learning-engine.js','./growth-learning-entrypoints.js','./data/growth-learning.js','./data/growth-learning-locales.js',
+  './growth-learning.js','./growth-learning-engine.js','./growth-learning-entrypoints.js','./data/growth-learning.js','./data/growth-learning-locales.js','./learning-knowledge.js','./learning-migration.js',
   './writing-curriculum.js','./writing-curriculum-engine.js','./writing-curriculum-i18n.js','./data/writing-curriculum.js','./data/writing-curriculum-locales.js',
   './assets/art/writing/flow-start-v1.webp','./assets/art/writing/flow-unlock-v1.webp','./assets/art/writing/flow-return-v1.webp','./assets/art/writing/context-work-v1.webp','./assets/art/writing/context-park-v1.webp','./assets/art/writing/context-study-v1.webp','./assets/art/writing/context-movie-v1.webp','./assets/art/writing/context-rain-v1.webp',
   './assets/art/haruman/home-study-v2.webp','./assets/art/haruman/shorts-quiz-v2.webp','./assets/art/haruman/travel-journey-v2.webp','./assets/art/haruman/vocab-reading-v2.webp','./assets/art/haruman/review-thinking-v2.webp','./assets/art/haruman/lesson-welcome-v2.webp','./assets/art/haruman/progress-proud-v2.webp','./assets/art/haruman/answer-correct-v2.webp','./assets/art/haruman/answer-retry-v2.webp','./assets/art/haruman/lesson-complete-v2.webp','./assets/art/haruman/review-empty-v2.webp','./assets/art/haruman/audio-listening-v2.webp',

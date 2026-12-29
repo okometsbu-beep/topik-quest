@@ -2,12 +2,13 @@
 // Load the shared core, reviewed data, TOPIK I engine, then learning interactions.
 (function(){
   'use strict';
-  const VERSION='187';
+  const VERSION='188';
   const RUNTIME_FILES=Object.freeze([
     'writing-answers.js',
     'site-patch-core.js',
     'storage-guard.js',
     'learning-bus.js',
+    'learning-scheduler.js',
     'learning-rewards.js',
 
     'listening-audio.js','tts-quality.js','listening-player.js',
@@ -97,6 +98,8 @@
     'writing-curriculum.js',
     'data/growth-learning.js',
     'data/growth-learning-locales.js',
+    'learning-knowledge.js',
+    'learning-migration.js',
     'growth-learning-engine.js',
     'growth-learning.js',
     'growth-learning-entrypoints.js',

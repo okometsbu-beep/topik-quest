@@ -47,6 +47,15 @@
 3. `schedule(event, card)`는 자격이 있는 회상만 FSRS-5에 반영한다. cards[itemKey]에는 s, d, reps, lapses, state, dueAt, lastAt, scaffold, ladder, lastErrors를 둔다. 시각이나 정오가 없는 누계는 초기 후보로만 등록한다. `due(now, limit)`는 모드 공통 큐를 반환한다.
 4. 복구 사본을 만든 뒤 병행 기록과 시험 계산으로 항목 수, 누락, 중복, 날짜 경계, 재실행 결과를 비교한다. 중단 후 재개와 구버전 복귀를 확인한 뒤 조회를 전환한다. 기존 키는 보존한다.
 
+### v188 구현과 검증 절차
+
+- `learning-knowledge.js`는 로드된 문법·성장·숏츠·문제은행에서 그래프를 만든다. 검수된 숏츠의 단어 카드와 같은 표제어를 연결한다. 문법 선행 관계와 성장 단계, 문제은행 ID 연결은 `unverified`로 두고 이벤트에 자동 부여하지 않는다. 임의의 사용자 단어나 다른 개정판은 `unmappedKnowledge()`에서 현재 실행 중 격리된 키와 사유를 확인한다.
+- `learning-scheduler.js`는 새로 제출된 자격 있는 답안에 적용한다. 이진 정오는 Again과 Good에 대응하며 목표 기억률은 90%다. 학습·재학습의 Again은 1분 뒤, 복습 간격은 기기 현지 날짜로 계산한다. 기존 명시적 복습 키는 유지한다.
+- 이관은 명시적으로 실행한다. 먼저 `HARUMAL_ENGINE.phase2Diagnostics()`의 `trial`에서 원본별 수와 후보·증거·중복·현지 날짜별 수를 확인한다. `migratePhase2({limit:100})`은 변경된 레코드 최대 100개를 처리한다. 반환값의 `pending`이 0이 될 때까지 같은 호출로 이어서 처리할 수 있다. 인자 없이 호출하면 전부 처리한다.
+- 변경되는 범위인 `migratedFrom`의 사전 사본과 체크포인트를 한 번의 원장 쓰기로 저장한다. `migratedFrom.phase2.sources`의 원본별 records에 증거나 후보를 보관한다. 중복이면 ID·개정 해시와 중복 표시만 남긴다. 원본의 답안 본문을 복사하지 않는다. 과거 증거는 통계·보상·카드에 재생하지 않는다.
+- 이관 직후 같은 원본에서 `phase2Diagnostics()`의 `missing`과 `trial.added`가 0인지 확인한다. `rollbackPhase2()`는 이관 영역만 되돌려 이관 후 학습 기록을 보존한다. v187도 기존 schema 1의 events와 daily를 그대로 읽는다.
+- `HARUMAL_ENGINE.reviewSummary(now,limit)`과 `MALBIT_REVIEW.shadow(now,limit)`은 기한 도래 목록과 활성 오답의 교집합과 차이를 보여 준다. 기존 오답 UI와 원본 쓰기 경로는 유지한다.
+
 ## Phase 3 · 적응형 5분 세션
 
 `buildSession({budgetMs:300000, due, theta, goal, stage, l1})`은 복습과 새 개념을 교차 배치하고 같은 의미군의 연속 노출을 제한한다. `activeSession`에 슬롯, 순서, 남은 시간과 재개 위치를 저장한다. 인식 → 단서 회상 → 독립 산출 → 새 맥락 전이의 네 단계에서 독립 성공과 지연 회상을 확인할 때만 지원을 줄인다. 반복 실패 시 지원을 복원한다.

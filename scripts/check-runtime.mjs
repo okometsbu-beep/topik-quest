@@ -81,6 +81,15 @@ before(runtime, 'site-patch-core.js', 'tts-quality.js');
 
 before(runtime, 'site-patch-core.js', 'storage-guard.js');
 before(runtime, 'storage-guard.js', 'topik1.js');
+before(runtime, 'storage-guard.js', 'learning-bus.js');
+before(runtime, 'learning-bus.js', 'learning-scheduler.js');
+before(runtime, 'learning-scheduler.js', 'topik1.js');
+before(runtime, 'data/growth-learning.js', 'learning-knowledge.js');
+before(runtime, 'question-bank-engine.js', 'learning-knowledge.js');
+before(runtime, 'learning-knowledge.js', 'learning-migration.js');
+before(shell, './learning-bus.js', './learning-scheduler.js');
+before(shell, './learning-scheduler.js', './learning-knowledge.js');
+before(shell, './learning-knowledge.js', './learning-migration.js');
 before(runtime, 'storage-guard.js', 'learning-rewards.js');
 before(runtime, 'learning-rewards.js', 'topik1.js');
 before(runtime, 'data/growth-learning.js', 'growth-learning-engine.js');
