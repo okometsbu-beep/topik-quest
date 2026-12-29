@@ -419,7 +419,7 @@ function reviewSelect(i){
 function clearMasteredReview(){for(const [key,item] of Object.entries(REVIEW.items))if(!item.active)delete REVIEW.items[key];saveReview();render()}
 function setReviewFilter(value){reviewFilter=['all','1','2'].includes(String(value))?String(value):'all';render()}
 
-window.MALBIT_REVIEW={active:activeReviewItems,record:recordReviewWrong,resolve:resolveReview,items:()=>REVIEW.items};
+window.MALBIT_REVIEW={shadow:(now,limit)=>window.HARUMAL_ENGINE?.reviewSummary?.(now,limit),active:activeReviewItems,record:recordReviewWrong,resolve:resolveReview,items:()=>REVIEW.items};
 window.openReviewRetry=openReviewRetry;window.reviewSelect=reviewSelect;window.toggleReviewTranslation=toggleReviewTranslation;window.clearMasteredReview=clearMasteredReview;window.setReviewFilter=setReviewFilter;
 window.playReviewListening=playReviewListening;window.closeReviewRetry=closeReviewRetry;
 

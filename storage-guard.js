@@ -96,6 +96,12 @@
     }
     if(key!=='harumalLearningEngineV1')return incoming;
     if(a?.schema!==1||!Array.isArray(a.events))return current;
+    // A recovered card is a snapshot, not a new repetition. Keep the latest whole card.
+    for(const [id,card] of Object.entries(b.cards||{})){
+      const current=a.cards?.[id];
+      if(!Number.isFinite(card?.lastAt)||current?.lastAt>=card.lastAt)continue;
+      Object.defineProperty(a.cards??={},id,{value:card,enumerable:true,configurable:true});
+    }
     const ids=new Set(a.events.map(e=>e.attemptId));
     for(const e of b.events){
       if(!e?.attemptId||ids.has(e.attemptId))continue;
