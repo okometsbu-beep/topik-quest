@@ -1,7 +1,7 @@
 /* HARUMAL shared shell and component skin. Learning engines retain their own states. */
-:root{--harumal-on-accent:#102523;--harumal-coral:#e78264}
-html[data-theme="light"]{--harumal-on-accent:#fff}
-html body.harumal{--bg:var(--ui-canvas);--panel:var(--ui-surface);--panel2:var(--ui-surface-raised);--line:var(--ui-border);--text:var(--ui-ink);--muted:var(--ui-muted);--blue:var(--ui-accent);--purple:var(--ui-accent);background:var(--ui-canvas)!important;color:var(--ui-ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.6;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+:root{--ui-accent-text:#82dcc6;--harumal-on-accent:#102523;--harumal-coral:#e78264}
+html[data-theme="light"]{--ui-accent-text:#06726c;--harumal-on-accent:#fff}
+html body.harumal{--bg:var(--ui-canvas);--panel:var(--ui-surface);--panel2:var(--ui-surface-raised);--line:var(--ui-border);--text:var(--ui-ink);--muted:var(--ui-muted);--blue:var(--ui-accent);--purple:var(--ui-accent);background:var(--ui-canvas)!important;color:var(--ui-ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP","Noto Sans KR",sans-serif;font-size:15px;line-height:1.6;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 html body.harumal .app{background:var(--ui-canvas);max-width:760px}
 html body.harumal .screen{padding:24px 20px 32px}
 html body.harumal .top{background:var(--ui-canvas)!important;border-color:var(--ui-border);box-shadow:none;backdrop-filter:none}
@@ -10,7 +10,7 @@ html body.harumal .title small{font-size:12px;color:var(--ui-muted)}
 html body.harumal .bottom{background:var(--ui-surface)!important;border-top:1px solid var(--ui-border);box-shadow:0 -4px 20px var(--ui-shadow);padding-bottom:env(safe-area-inset-bottom)}
 html body.harumal .nav{max-width:600px;margin:auto;gap:4px;padding:6px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 html body.harumal .nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:60px;min-width:0;padding:7px 2px;border:0;border-radius:14px;background:transparent!important;color:var(--ui-muted)!important;font-size:12px;font-weight:650;box-shadow:none}
-html body.harumal .nav button.active{color:var(--ui-accent)!important;background:var(--ui-accent-soft)!important}
+html body.harumal .nav button.active{color:var(--ui-accent-text)!important;background:var(--ui-accent-soft)!important}
 html body.harumal .nav svg{width:23px;height:23px;flex:none}
 html body.harumal :is(button,summary,input,select){min-height:44px}
 html body.harumal :is(button,summary,input,textarea,select):focus-visible{outline:3px solid var(--ui-accent);outline-offset:3px}
@@ -21,7 +21,10 @@ html body.harumal :is(.malbitSetting,.malbitAccountCard,.infoCard){padding:20px;
 html body.harumal :is(.malbitSetting p,.malbitAccountCard p,.v33BeginnerTip,.v33LetterIntro p){color:var(--ui-muted);font-size:14px;line-height:1.7}
 html body.harumal :is(.malbitSetting h2,.malbitAccountCard h2){font-size:18px;color:var(--ui-ink)}
 html body.harumal :is(.v33BeginnerHero,.malbitStatsHero){background:var(--ui-accent-soft);color:var(--ui-ink);border:1px solid var(--ui-border);box-shadow:none;border-radius:22px}
-html body.harumal :is(.v33BeginnerTabs button.on,.v33LetterGrid button.learned){background:var(--ui-accent-soft);color:var(--ui-accent);border-color:var(--ui-accent)}
+html body.harumal .malbitStatsHero p{color:var(--ui-ink)}
+html[data-theme="light"] body.harumal .malbitStats :is(.malbitStatGrid small,.malbitPace small,.malbitSectionTitle>span,.malbitSkills article small){color:var(--ui-muted)}
+html body.harumal .malbitRecommendation button{background:var(--ui-accent);color:var(--harumal-on-accent)}
+html body.harumal :is(.v33BeginnerTabs button.on,.v33LetterGrid button.learned){background:var(--ui-accent-soft);color:var(--ui-accent-text);border-color:var(--ui-accent)}
 html body.harumal :is(.t1setup button,.malbitBackupGrid button){border-radius:18px;background:var(--ui-surface);border:1px solid var(--ui-border);color:var(--ui-ink);box-shadow:none}
 html body.harumal input:not([type=checkbox]):not([type=radio]),html body.harumal textarea,html body.harumal select{background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:12px;font-size:16px}
 /* Today: one clear first step, then saved review and discovery. */
@@ -29,12 +32,12 @@ html body.harumal.tq-home-active .app,html body.harumal.tq-home-active .screen{m
 html body.harumal .tqHomeLogo{font-size:18px;font-weight:850;letter-spacing:-.04em}
 html body.harumal .tqV9Greeting{margin-top:28px}
 html body.harumal .tqV9Greeting h1{font-size:30px;line-height:1.35;max-width:340px;margin:8px 0}
-html body.harumal .tqV9Greeting>small{color:var(--ui-accent);font-weight:700}
+html body.harumal .tqV9Greeting>small{color:var(--ui-accent-text);font-weight:700}
 html body.harumal .tqTodayLesson{position:relative;isolation:isolate;overflow:hidden;background:var(--ui-surface);padding:24px;border-radius:24px;box-shadow:0 10px 30px var(--ui-shadow)}
 html body.harumal .tqTodayLesson h2{font-size:25px;max-width:75%;margin:14px 0}
 html body.harumal .tqTodayLesson p{max-width:80%}
 .harumalLessonArt{float:right;display:flex;gap:4px;align-items:center;transform:rotate(-9deg);margin:0 -8px 8px 10px}
-.harumalLessonArt span{display:grid;place-items:center;width:38px;height:52px;border-radius:10px;background:var(--ui-accent-soft);color:var(--ui-accent);font-size:26px;font-weight:750;border:1px solid var(--ui-border)}
+.harumalLessonArt span{display:grid;place-items:center;width:38px;height:52px;border-radius:10px;background:var(--ui-accent-soft);color:var(--ui-accent-text);font-size:26px;font-weight:750;border:1px solid var(--ui-border)}
 .harumalLessonArt span+span{transform:translateY(12px) rotate(15deg);background:var(--ui-surface-soft)}
 .harumalLessonArt i{color:var(--harumal-coral);font-size:22px}
 html body.harumal .tqLessonStart{clear:both;min-height:54px}
@@ -46,9 +49,9 @@ html body.harumal .tqV9Week{box-shadow:none;padding:20px}
 html body.harumal .tqV9Day.on i{background:var(--ui-accent);color:var(--harumal-on-accent)}
 html body.harumal .t1level button.on{background:var(--ui-accent)!important;color:var(--harumal-on-accent)!important;box-shadow:none}
 /* Learning and personal hubs share a compact, text-first course card. */
-.harumalPageHead{margin:8px 0 28px}.harumalPageHead>small{font-size:12px;letter-spacing:.1em;color:var(--ui-accent);font-weight:750}.harumalPageHead h1{font-size:29px;line-height:1.4;margin:12px 0}.harumalPageHead p{color:var(--ui-muted);font-size:15px;margin:0}
+.harumalPageHead{margin:8px 0 28px}.harumalPageHead>small{font-size:12px;letter-spacing:.1em;color:var(--ui-accent-text);font-weight:750}.harumalPageHead h1{font-size:29px;line-height:1.4;margin:12px 0}.harumalPageHead p{color:var(--ui-muted);font-size:15px;margin:0}
 .harumalLearn>h2{font-size:18px;margin:28px 0 12px}.harumalCourse{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:20px;background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:20px;margin:0 0 12px;box-shadow:0 4px 12px var(--ui-shadow)}
-.harumalCourse>i{display:grid;place-items:center;flex:none;width:48px;height:48px;background:var(--ui-accent-soft);color:var(--ui-accent);border-radius:15px;font-size:24px;font-style:normal;font-weight:750}.harumalCourse>span{flex:1;min-width:0}.harumalCourse b{display:block;font-size:17px;line-height:1.4}.harumalCourse small{display:block;font-size:13px;color:var(--ui-muted);line-height:1.6;margin-top:6px}.harumalCourse em{font-style:normal;color:var(--ui-accent)}.harumalBeginner{background:var(--ui-accent-soft)}.harumalPracticeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.harumalPracticeGrid .harumalCourse{display:block;padding:18px;margin:0}.harumalPracticeGrid .harumalCourse i{margin-bottom:14px}.harumalPracticeGrid .harumalCourse em{display:none}.harumalPersonal{margin-bottom:28px}
+.harumalCourse>i{display:grid;place-items:center;flex:none;width:48px;height:48px;background:var(--ui-accent-soft);color:var(--ui-accent-text);border-radius:15px;font-size:24px;font-style:normal;font-weight:750}.harumalCourse>span{flex:1;min-width:0}.harumalCourse b{display:block;font-size:17px;line-height:1.4}.harumalCourse small{display:block;font-size:13px;color:var(--ui-muted);line-height:1.6;margin-top:6px}.harumalCourse em{font-style:normal;color:var(--ui-accent-text)}.harumalBeginner{background:var(--ui-accent-soft)}.harumalPracticeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.harumalPracticeGrid .harumalCourse{display:block;padding:18px;margin:0}.harumalPracticeGrid .harumalCourse i{margin-bottom:14px}.harumalPracticeGrid .harumalCourse em{display:none}.harumalPersonal{margin-bottom:28px}
 /* Keep scenic art and map pixels; remove ornate textures only from reading/control surfaces. */
 html body.harumal :is(.travelHub,.travelPlay){background:var(--ui-canvas);color:var(--ui-ink)}
 html body.harumal :is(.travelQuestion,.travelQuestionCard,.travelTeacherTip,.travelFeedback,.travelInventory,.travelPrompt,.travelExplanation,.travelSummary){background:var(--ui-surface)!important;background-image:none!important;color:var(--ui-ink)!important;border:1px solid var(--ui-border)!important;border-image:none!important;box-shadow:none!important;border-radius:20px;padding:20px}
@@ -62,7 +65,7 @@ html body.harumal :is(.tqLang,#flagBtn){width:44px;min-width:44px;height:44px;pa
 html body.harumal :is(.stem,.t1stem){font-size:18px;line-height:1.85}
 html body.harumal .choice{border-radius:16px;min-height:56px;line-height:1.65}
 html body.harumal :is(.malbitQuestionTranslation,.malbitExplanationToggle,.malbitRandomExplanation){border-radius:18px}
-html body.harumal :is(.shortsChoice.selected i){background:var(--ui-accent);color:var(--harumal-on-accent)}
+html body.harumal .shortsChoice.selected:not(.correct):not(.wrong) i{background:var(--ui-accent);color:var(--harumal-on-accent)}
 html body.harumal :is(.malbitQuestionTranslation p,.tqInlineExplanation p,.malbitExplanationBody){font-size:14px!important;line-height:1.8!important}
 
 /* The RPG owns the viewport; reading-width constraints must never clip its controls. */
@@ -83,7 +86,7 @@ html body.harumal :is(.bgLaunchIcon,.malbitVocabCard .primary){background:var(--
 html body.harumal.harumal-hub .top .progress{display:none}
 html body.harumal .flagBtn{width:44px;min-width:44px;height:44px;padding:6px;font-size:24px;font-weight:650;white-space:nowrap}
 html body.harumal :is(.malbitLangGrid,.malbitChoiceRow,.malbitMixGrid,.malbitDataButtons) button{background:var(--ui-surface-soft);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:12px;font-size:14px;box-shadow:none}
-html body.harumal :is(.malbitLangGrid,.malbitChoiceRow,.malbitMixGrid) button:is(.active,.on){background:var(--ui-accent-soft);border-color:var(--ui-accent);color:var(--ui-accent)}
+html body.harumal :is(.malbitLangGrid,.malbitChoiceRow,.malbitMixGrid) button:is(.active,.on){background:var(--ui-accent-soft);border-color:var(--ui-accent);color:var(--ui-accent-text)}
 html body.harumal .malbitDataButtons button.danger{background:var(--ui-error-soft);color:var(--ui-error);border-color:var(--ui-error)}
 /* Vocabulary and speaking use the same surfaces as the learning hubs. */
 html body.harumal :is(.tqVocabPageTabs,.tqVocabGarden,.tqManualVocab,.tqVocabCompactTip,.tqLibraryHero,.tqLibraryCard,.tqSavedVocabCard,.tqVocabCoach,.malbitSpeakingNote){background:var(--ui-surface);color:var(--ui-ink);border:1px solid var(--ui-border);border-radius:20px;box-shadow:none}
@@ -92,6 +95,11 @@ html body.harumal :is(.tqVocabPageTabs,.tqLibraryLevels,.speakTabs) button{backg
 html body.harumal :is(.tqVocabPageTabs,.tqLibraryLevels,.speakTabs) button:is(.on,.active),html body.harumal :is(.tqManualVocab form button,.tqLibraryHero button,.tqLibraryCard button,.vocabActions .reveal,.tqVocabAdd,.examNav .next,.micBtn){background:var(--ui-accent);color:var(--harumal-on-accent);box-shadow:none;border-color:var(--ui-accent)}
 html body.harumal .micBtn.recording{background:var(--ui-error);color:var(--ui-surface)}
 html body.harumal :is(.speakPrompt .roman,.tqVocabCompactTip,.malbitSpeakingNote){font-size:12px;line-height:1.7;color:var(--ui-muted)}
+html body.harumal :is(.tqVocabTitle>div small,.tqVocabCompactTip button,.malbitShortDaily b){color:var(--ui-accent-text);font-size:12px}
+html body.harumal .tqVocabCompactTip button{flex:none}
+html body.harumal .tqVocabPageTabs b{background:transparent;color:inherit}
+html body.harumal .hfEntry{--hf-muted:var(--ui-muted)}
+html body.harumal .tqVocabEmpty p{color:var(--ui-muted);font-size:12px}
 html body.harumal .tqVocabGardenProgress{background:var(--ui-surface-soft)}
 html body.harumal .tqVocabGardenProgress i{background:var(--ui-accent)}
 
@@ -135,14 +143,14 @@ html body.harumal .harumalLessonArt{float:none}
 html body.harumal .tqTodayLesson h2{font-size:clamp(21px,5.6vw,25px);margin:8px 0 12px;max-width:100%;line-height:1.4}
 html body.harumal .tqTodayLesson p{max-width:100%;word-break:keep-all;overflow-wrap:anywhere}
 html body.harumal .harumalShortsLaunch{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px;border:1px solid var(--ui-border);border-radius:22px;background:var(--ui-surface);color:var(--ui-ink);margin:12px 0}
-.harumalShortsLaunch i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:15px;background:var(--ui-accent-soft);color:var(--ui-accent);font-style:normal}
+.harumalShortsLaunch i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:15px;background:var(--ui-accent-soft);color:var(--ui-accent-text);font-style:normal}
 .harumalShortsLaunch span{min-width:0;flex:1}.harumalShortsLaunch b{display:block;font-size:17px}.harumalShortsLaunch small{display:block;margin-top:4px;line-height:1.5;color:var(--ui-muted)}.harumalShortsLaunch em{font-style:normal}
 .harumalVocabModes{padding:16px;border:1px solid var(--ui-border);border-radius:20px;background:var(--ui-surface);margin:16px 0}
 .harumalVocabTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;text-align:center;font-weight:800}
 .harumalVocabTabs button,.harumalTestPrimary{border:0;border-radius:14px;background:var(--ui-accent);color:var(--harumal-on-accent);min-height:48px;padding:12px;font:inherit;font-weight:800;cursor:pointer}
 .harumalVocabTabs button:disabled{opacity:.45;cursor:default}
 .harumalVocabModes p,.harumalVocabModes small,.harumalVocabTest p{font-size:14px;line-height:1.6;color:var(--ui-muted);overflow-wrap:anywhere}
-.harumalTextButton{background:transparent;color:var(--ui-accent);border:0;padding:12px 0;min-height:44px;font:inherit;text-align:left;cursor:pointer}
+.harumalTextButton{background:transparent;color:var(--ui-accent-text);border:0;padding:12px 0;min-height:44px;font:inherit;text-align:left;cursor:pointer}
 .harumalVocabTest .harumalPageHead{margin-top:16px}.harumalVocabTest .harumalPageHead h1{font-size:26px}
 .harumalTestProgress{display:flex;gap:10px;justify-content:space-between;font-size:14px}.harumalTestProgress small{color:var(--ui-muted);text-align:right}
 .harumalVocabTest progress{width:100%;height:8px;accent-color:var(--ui-accent);margin:10px 0 24px}
@@ -150,8 +158,8 @@ html body.harumal .harumalShortsLaunch{display:flex;align-items:center;gap:14px;
 .harumalTestCard label{font-size:13px;color:var(--ui-muted)}.harumalTestCard h2{font-size:23px;line-height:1.5;margin:18px 0 24px}
 .harumalTestCard input{box-sizing:border-box;width:100%;min-height:52px;font:inherit;font-size:18px;border:1px solid var(--ui-border);border-radius:12px;padding:12px;background:var(--ui-canvas);color:var(--ui-ink)}
 .harumalTestCard .harumalTestPrimary,.harumalVocabTest>.harumalTestPrimary{width:100%;margin-top:14px}
-.harumalTestResult>b{font-size:40px;color:var(--ui-accent)}.harumalTestResult h2{font-size:22px}
-.harumalTestAnswers{list-style:none;padding:0}.harumalTestAnswers li{padding:18px 0;border-bottom:1px solid var(--ui-border)}.harumalTestAnswers small{color:var(--ui-accent)}.harumalTestAnswers b{font-size:20px}
+.harumalTestResult>b{font-size:40px;color:var(--ui-accent-text)}.harumalTestResult h2{font-size:22px}
+.harumalTestAnswers{list-style:none;padding:0}.harumalTestAnswers li{padding:18px 0;border-bottom:1px solid var(--ui-border)}.harumalTestAnswers small{color:var(--ui-accent-text)}.harumalTestAnswers b{font-size:20px}
 .harumalFlag{display:block;width:28px;height:19px;flex:none;border-radius:3px;overflow:hidden}
 html body.harumal :is(.tqLang,#flagBtn){display:grid;place-items:center}
 .flagOpt .harumalFlag{width:30px;height:20px}
@@ -176,7 +184,7 @@ html body.harumal .harumalDiscover :is(.harumalShortsLaunch,.tqTravelFeature)>sp
 html body.harumal .harumalDiscover :is(b,strong){display:block;font-size:16px;line-height:1.5;color:var(--ui-ink)}
 html body.harumal .harumalDiscover :is(small,p){font-size:12px;line-height:1.6;color:var(--ui-muted)}
 html body.harumal .harumalDiscover .tqTravelFeature p{display:none}
-html body.harumal .harumalDiscover .tqTravelFeature strong{font-size:12px;color:var(--ui-accent);margin-top:8px}
+html body.harumal .harumalDiscover .tqTravelFeature strong{font-size:12px;color:var(--ui-accent-text);margin-top:8px}
 html body.harumal .harumalPageHead{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:0 12px;align-items:center}
 .harumalPageHead>:is(small,h1,p){grid-column:1}
 html body.harumal .harumalPageHead>.harumanStage{grid-column:2;grid-row:1/4;margin:0}
@@ -230,7 +238,7 @@ html body.harumal :is(.progress,.t1bar){background:var(--ui-border)}
 html body.harumal :is(.progress i,.t1bar i){background:var(--ui-accent)}
 html body.harumal :is(.t1nav .n,.randomWriteAction,.resultActions .main,.selectionBar button,.closeBtn,.examSubmit,.reward){background:var(--ui-accent);color:var(--harumal-on-accent);border-color:var(--ui-accent);box-shadow:none}
 html body.harumal :is(.primary.alt,.t1nav .p,.questionMiniNav button,.resultActions .sub,.examNav .prev,.malbitDataButtons label){background:var(--ui-surface-soft);color:var(--ui-ink);border-color:var(--ui-border);box-shadow:none}
-html body.harumal .grade{color:var(--ui-accent)}
+html body.harumal .grade{color:var(--ui-accent-text)}
 html body.harumal :is(.doubleTapHint,.malbitSpeakingTranslation:not(:empty)){background:var(--ui-surface-soft);color:var(--ui-muted);border-color:var(--ui-border)}
 html body.harumal .choice:not(.correct):not(.wrong){background:var(--ui-surface);color:var(--ui-ink);border-color:var(--ui-border)}
 html body.harumal .choice:not(.correct):not(.wrong) .n{background:var(--ui-surface-soft);color:var(--ui-muted)}
@@ -239,9 +247,9 @@ html body.harumal .choice.selected:not(.correct):not(.wrong) .n{background:var(-
 /* Beginner learning keeps selected, learned and answer feedback distinct. */
 html body.harumal :is(.v33BeginnerTop>button,.v33BeginnerTabs,.v33ReadingWord,.bgLessonHero>button,.bgResume>span){background:var(--ui-surface-soft);color:var(--ui-ink);border-color:var(--ui-border);box-shadow:none}
 html body.harumal :is(.v33BeginnerTabs button,.v33LetterGrid small,.v33ReadingChoices small,.bgLessonHero p){color:var(--ui-muted)}
-html body.harumal :is(.v33BeginnerTop>div small,.v33LetterIntro>small,.v33ReadingLesson>small){color:var(--ui-accent)}
+html body.harumal :is(.v33BeginnerTop>div small,.v33LetterIntro>small,.v33ReadingLesson>small){color:var(--ui-accent-text)}
 html body.harumal .v33LetterGrid button:not(.learned) b{background:var(--ui-surface-soft);color:var(--ui-ink)}
-html body.harumal .v33BeginnerTabs button.on{background:var(--ui-accent-soft);color:var(--ui-accent);border-color:var(--ui-accent)}
+html body.harumal .v33BeginnerTabs button.on{background:var(--ui-accent-soft);color:var(--ui-accent-text);border-color:var(--ui-accent)}
 html body.harumal .v33LetterGrid .learned b{background:var(--ui-success-soft);color:var(--ui-success)}
 html body.harumal .bgLessonHero.complete{background:var(--ui-success-soft);color:var(--ui-success);border-color:var(--ui-success)}
 html body.harumal .malbitSupport button.danger{background:var(--ui-error-soft);color:var(--ui-error);border-color:var(--ui-error)}

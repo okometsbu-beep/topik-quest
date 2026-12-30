@@ -5,8 +5,8 @@ if(document.getElementById('malbitShortsVisualSystem'))return;
 const style=document.createElement('style');
 style.id='malbitShortsVisualSystem';
 style.textContent=`
-body.tq-shorts-active{--shorts-canvas:var(--ui-canvas);--shorts-surface:var(--ui-surface);--shorts-surface-raised:var(--ui-surface-raised);--shorts-surface-soft:var(--ui-surface-soft);--shorts-border:var(--ui-border);--shorts-ink:var(--ui-ink);--shorts-muted:var(--ui-muted);--shorts-accent:#ff9b82;--shorts-accent-soft:#422923;--shorts-success:var(--ui-success);--shorts-success-soft:var(--ui-success-soft);--shorts-error:var(--ui-error);--shorts-error-soft:var(--ui-error-soft);--shorts-accent-blue:#a9c2ff;--shorts-selected-soft:var(--ui-accent-soft);--shorts-selected-ink:#dbe6ff;--shorts-shadow:var(--ui-shadow);--shorts-shadow-strong:var(--ui-shadow-strong);background:var(--shorts-canvas);color:var(--shorts-ink)}
-html[data-theme="light"] body.tq-shorts-active{--shorts-accent:#e65f48;--shorts-accent-soft:#fff0eb;--shorts-accent-blue:#395daf;--shorts-selected-soft:#eef2ff;--shorts-selected-ink:#273e91}
+body.tq-shorts-active{--shorts-canvas:var(--ui-canvas);--shorts-surface:var(--ui-surface);--shorts-surface-raised:var(--ui-surface-raised);--shorts-surface-soft:var(--ui-surface-soft);--shorts-border:var(--ui-border);--shorts-ink:var(--ui-ink);--shorts-muted:var(--ui-muted);--shorts-accent:#ff9b82;--shorts-accent-soft:#422923;--shorts-success:var(--ui-success);--shorts-good:var(--shorts-success);--shorts-success-soft:var(--ui-success-soft);--shorts-error:var(--ui-error);--shorts-error-soft:var(--ui-error-soft);--shorts-accent-blue:#a9c2ff;--shorts-selected-soft:var(--ui-accent-soft);--shorts-selected-ink:#dbe6ff;--shorts-shadow:var(--ui-shadow);--shorts-shadow-strong:var(--ui-shadow-strong);background:var(--shorts-canvas);color:var(--shorts-ink)}
+html[data-theme="light"] body.tq-shorts-active{--shorts-accent:#ae3d29;--shorts-accent-soft:#fff0eb;--shorts-accent-blue:#395daf;--shorts-selected-soft:#eef2ff;--shorts-selected-ink:#273e91}
 body.tq-shorts-active .app{max-width:480px;background:var(--shorts-canvas)}
 body.tq-shorts-active .screen{max-width:480px;min-height:100vh;padding:calc(var(--ui-space-3) + env(safe-area-inset-top)) var(--ui-page-pad) calc(var(--ui-space-6) + env(safe-area-inset-bottom))}
 body.tq-shorts-active .tqShortsScreen,body.tq-shorts-active .tqShortsScreen *{box-sizing:border-box;min-width:0}
@@ -29,13 +29,13 @@ body.tq-shorts-active .shortsWord.bank{font-size:20px;line-height:1.55;letter-sp
 body.tq-shorts-active .shortsInstruction{margin:0 0 var(--ui-space-4);color:var(--shorts-muted);font-size:11px;line-height:1.6}
 body.tq-shorts-active .shortsChoices{display:grid;gap:var(--ui-space-2)}
 body.tq-shorts-active .shortsChoice{grid-template-columns:32px minmax(0,1fr);min-height:52px;gap:10px;border:1px solid var(--shorts-border);border-radius:var(--ui-radius-control);background:var(--shorts-surface-raised);color:var(--shorts-ink);padding:9px 11px;font-size:13px;line-height:1.45;box-shadow:0 3px 9px var(--shorts-shadow)}
-body.tq-shorts-active .shortsChoice i{width:32px;height:32px;border-radius:10px;background:var(--shorts-surface-soft);color:var(--shorts-muted);font-size:10px}
+body.tq-shorts-active .shortsChoice i{width:32px;height:32px;border-radius:10px;background:var(--shorts-surface-soft);color:var(--shorts-muted);font-size:12px}
 body.tq-shorts-active .shortsChoice.selected{border-color:var(--ui-accent);background:var(--shorts-selected-soft);color:var(--shorts-selected-ink);box-shadow:0 0 0 2px rgba(82,104,232,.18)}
 body.tq-shorts-active .shortsChoice.selected i{background:var(--ui-accent);color:#fff}
 body.tq-shorts-active .shortsChoice.correct{border-color:color-mix(in srgb,var(--shorts-success) 60%,var(--shorts-border));background:var(--shorts-success-soft);color:var(--shorts-success)}
-body.tq-shorts-active .shortsChoice.correct i{background:#238a6c;color:#fff}
+body.tq-shorts-active .shortsChoice.correct i{background:var(--shorts-success);color:var(--shorts-surface)}
 body.tq-shorts-active .shortsChoice.wrong{border-color:color-mix(in srgb,var(--shorts-error) 58%,var(--shorts-border));background:var(--shorts-error-soft);color:var(--shorts-error)}
-body.tq-shorts-active .shortsChoice.wrong i{background:#b65369;color:#fff}
+body.tq-shorts-active .shortsChoice.wrong i{background:var(--shorts-error);color:var(--shorts-surface)}
 body.tq-shorts-active .shortsFeedback{max-width:100%;margin-top:var(--ui-space-3);border:1px solid color-mix(in srgb,var(--shorts-success) 58%,var(--shorts-border));border-radius:var(--ui-radius-control);background:var(--shorts-success-soft);color:var(--shorts-success);padding:var(--ui-space-3)}
 body.tq-shorts-active .shortsFeedback.bad{border-color:color-mix(in srgb,var(--shorts-error) 58%,var(--shorts-border));background:var(--shorts-error-soft);color:var(--shorts-error)}
 body.tq-shorts-active .shortsFeedback>b{font-size:13px;line-height:1.4}
@@ -51,7 +51,7 @@ body.tq-shorts-active .shortsExplanation small{display:block;border-top:1px soli
 body.tq-shorts-active .malbitShortTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ui-space-2);margin:0 0 var(--ui-space-3)}
 body.tq-shorts-active .malbitShortTools button{min-height:var(--ui-touch);border:1px solid var(--shorts-border);border-radius:var(--ui-radius-control);background:var(--shorts-surface-soft);color:var(--shorts-ink);padding:8px 10px;font-size:10px}
 body.tq-shorts-active .malbitExampleTranslation{margin-top:var(--ui-space-2);border-top-color:var(--shorts-border);padding-top:var(--ui-space-2);color:var(--shorts-muted);font-size:10px;line-height:1.6}
-body.tq-shorts-active .malbitShortDaily{margin-top:var(--ui-space-3);color:var(--shorts-muted);font-size:10px}
+body.tq-shorts-active .malbitShortDaily{margin-top:var(--ui-space-3);color:var(--shorts-muted);font-size:12px}
 body.tq-shorts-active .malbitShortProposal{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--ui-space-2);align-items:center;margin:var(--ui-space-3) 0 0;border:1px solid var(--shorts-border);border-radius:var(--ui-radius-control);background:var(--shorts-surface-raised);color:var(--shorts-ink);padding:var(--ui-space-3)}
 body.tq-shorts-active .malbitShortProposal small,body.tq-shorts-active .malbitShortProposal b{display:block}
 body.tq-shorts-active .malbitShortProposal small{color:var(--shorts-muted);font-size:10px;line-height:1.35}

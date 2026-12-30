@@ -21,7 +21,7 @@ const names=()=>({traveler:L('나','私','You','我'),guide:L('직원','係員',
 function head(copy,back="setView('travel')"){return `<header class="advHead">${button('‹ '+L('돌아가기','戻る','Back','返回'),back,'advText')}<span>SEOUL / 01</span></header><h1 tabindex="-1" class="advTitle">${h(copy)}</h1>`}
 function hub(sc){
  const {s,a}=current(),old=Object.keys(s?.episodes||{}).length;
- sc.innerHTML=head(L('이야기로 떠나는 서울','物語で旅するソウル','Seoul, one conversation at a time','在故事中游首尔'),"harumalGo('home')")+`
+ sc.innerHTML=head(L('여행모드','旅行モード','Travel Mode','旅行模式'),"harumalGo('home')")+`
  <p class="advLead">${L('대화를 읽고, 단서를 살펴보고, 내 말로 다음 장면을 열어요.','会話を読み、手がかりを確かめ、自分の言葉で次の場面へ。','Read the dialogue, check the clues, and choose what to say next.','阅读对话，查看线索，用自己的话开启下一幕。')}</p>
  <div class="advCover"><img src="${assets.backgrounds.airport}" alt=""><span>${L('첫 서울 여행','はじめてのソウル旅','Your first Seoul trip','第一次首尔之旅')}</span></div>
  <p class="advRoute">${L('공항 → 열차 → 서울역 → 숙소','空港 → 列車 → ソウル駅 → ホテル','Airport → Train → Seoul Station → Hotel','机场 → 列车 → 首尔站 → 酒店')}</p>
