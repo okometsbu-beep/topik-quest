@@ -72,7 +72,7 @@ export async function verifyQuickPracticeMenus({evaluate,tap,shot,setViewport,se
       await setup(lang,theme,width);
       const home=await geometry('.hubQuickGrid .hubMenuCard');fit(home,'home '+label);
       assert.deepEqual(home.cards.map(c=>c.action),['path','practice','travel'],'approved 3-track Home order');
-      if(lang==='ko')assert.deepEqual(home.cards.map(c=>c.label),['오늘의 코스','실전·약점 훈련','상황 회화'],'approved Korean labels');
+      if(lang==='ko')assert.deepEqual(home.cards.map(c=>c.label),['단계별 학습','다른 연습','여행모드'],'approved Korean labels');
       assert.equal(await evaluate(`document.querySelectorAll('.hubHome [data-hub-action="continue"]').length`),0,'Home has no dominant Continue card');
       assert.equal(await evaluate(`!!document.querySelector('.hubHome .hubMenuCard[data-hub-action="practice"]')`),true,'Practice track is present in 3-track grid');
       assert.equal(await evaluate(`document.querySelectorAll('.hubHome .hubMenuCard').length`),3,'Home has exactly 3 track cards');
